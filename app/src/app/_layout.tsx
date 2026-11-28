@@ -26,6 +26,7 @@ function RootStack() {
       <Stack.Protected guard={onboardingDone} redirectTo="/onboarding">
         <Stack.Screen name="index" options={{ title: "", headerShown }} />
         <Stack.Screen name="live" options={{ title: "", headerShown }} />
+        <Stack.Screen name="ar" options={{ title: "Track in AR", headerShown }} />
         <Stack.Screen name="settings" options={{ title: "Settings", headerShown }} />
         <Stack.Screen name="favourite-driver" options={{ title: "Favourite driver", headerShown }} />
         <Stack.Screen name="standings/[kind]" options={{ title: "", headerShown }} />

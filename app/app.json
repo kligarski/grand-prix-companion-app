@@ -69,7 +69,19 @@
         }
       ],
       "@react-native-community/datetimepicker",
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "@reactvision/react-viro",
+        {
+          "telemetry": false,
+          "android": {
+            "xRMode": ["AR"]
+          },
+          "ios": {
+            "cameraUsagePermission": "Allow $(PRODUCT_NAME) to use the camera to show the track in the room"
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
