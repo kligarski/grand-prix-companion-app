@@ -201,6 +201,8 @@ export type Circuit = {
   rotation: number;
   /** Track outline in the same coordinate system as PositionFrame. */
   outline: Point[];
+  /** How high the track is at each outline point, in 1/10 m on the feed's own scale. */
+  heights: number[];
   corners: { number: number; x: number; y: number; angle: number }[];
   marshalSectors: { number: number; x: number; y: number }[];
   /** Where S1, S2 and S3 end (S3 ends at the finish line). */

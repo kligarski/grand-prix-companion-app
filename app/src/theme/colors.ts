@@ -23,6 +23,9 @@ export const palette = {
   tyreHard: "#F2F3F5",
   tyreIntermediate: "#30D158",
   tyreWet: "#0A84FF",
+
+  // The track model in AR: a colour no team uses, so the cars stand out
+  arTrack: "#FFC801",
 } as const;
 
 /**
