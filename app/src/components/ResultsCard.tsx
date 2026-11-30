@@ -58,7 +58,12 @@ function SessionPicker({ sessions, selected, onSelect }: SessionPickerProps) {
 
   return (
     <Host matchContents={{ vertical: true }} colorScheme={scheme}>
-      <SingleChoiceSegmentedButtonRow>
+      {/*
+        Each button picks its rounded ends from its index among the row's children, but only when its
+        own props change. Adding or removing a session (FP1–Quali vs. a weekend with a Race) would
+        leave stale shapes, so the row is rebuilt whenever the list changes.
+      */}
+      <SingleChoiceSegmentedButtonRow key={sessions.join("|")}>
         {sessions.map((session) => (
           <SegmentedButton
             key={session}
