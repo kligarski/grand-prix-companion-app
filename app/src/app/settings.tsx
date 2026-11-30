@@ -2,9 +2,10 @@ import { FieldGroup, Host, ListItem, Switch } from "@expo/ui";
 import {
   SegmentedButton,
   SingleChoiceSegmentedButtonRow,
+  Switch as ComposeSwitch,
   Text as ComposeText,
 } from "@expo/ui/jetpack-compose";
-import { fillMaxWidth, weight } from "@expo/ui/jetpack-compose/modifiers";
+import { fillMaxWidth, toggleable, weight } from "@expo/ui/jetpack-compose/modifiers";
 import {
   Button as SwiftUIButton,
   HStack,
@@ -117,6 +118,26 @@ function favouriteListItem(driver: FavouriteDriver | null) {
   );
 }
 
+const SPOILERS_LABEL = "Show results and standings";
+
+/**
+ * Android: the Spoilers switch as a Material list item, so the whole rounded row toggles it and the
+ * ripple fills the row. The section clips a `ListItem` child to the row shape before adding our
+ * modifiers; a labelled universal `Switch` would be nested inside the row's padding instead, with its
+ * own rectangular ripple. The trailing switch only shows the state (no `onCheckedChange`), so TalkBack
+ * reads the row as one switch. A plain function for the same reason as `favouriteListItem`.
+ */
+function spoilersListItem(value: boolean, onValueChange: (value: boolean) => void) {
+  return (
+    <ListItem
+      trailing={<ComposeSwitch value={value} />}
+      modifiers={[toggleable(value, () => onValueChange(!value), { role: "switch" })]}
+    >
+      {SPOILERS_LABEL}
+    </ListItem>
+  );
+}
+
 /**
  * Light / Dark / Automatic as a native segmented control: SwiftUI's segmented `Picker`, or Material
  * segmented buttons in the brand blue, as in the design.
@@ -202,7 +223,11 @@ export default function Settings() {
           {Platform.OS === "ios" ? <FavouriteRowIos driver={favourite} /> : favouriteListItem(favourite)}
         </FieldGroup.Section>
         <FieldGroup.Section title="Spoilers">
-          <Switch label="Show results and standings" value={showSpoilers} onValueChange={setShowSpoilers} />
+          {Platform.OS === "ios" ? (
+            <Switch label={SPOILERS_LABEL} value={showSpoilers} onValueChange={setShowSpoilers} />
+          ) : (
+            spoilersListItem(showSpoilers, setShowSpoilers)
+          )}
           <FieldGroup.SectionFooter>
             <Footer>{SPOILERS_FOOTER}</Footer>
           </FieldGroup.SectionFooter>
