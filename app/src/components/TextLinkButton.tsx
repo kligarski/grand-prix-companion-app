@@ -2,7 +2,7 @@ import { Host } from "@expo/ui";
 import { Text as ComposeText, TextButton } from "@expo/ui/jetpack-compose";
 import { Button as SwiftUIButton, Text as SwiftUIText } from "@expo/ui/swift-ui";
 import { buttonStyle, controlSize, frame, tint } from "@expo/ui/swift-ui/modifiers";
-import { Platform } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 
 import { useTheme } from "@/theme";
 
@@ -22,7 +22,7 @@ export function TextLinkButton({ label, onPress, iosColor }: Props) {
 
   if (Platform.OS === "ios") {
     return (
-      <Host matchContents={{ vertical: true }} colorScheme={scheme}>
+      <Host matchContents={{ vertical: true }} colorScheme={scheme} style={styles.fullWidth}>
         <SwiftUIButton
           onPress={onPress}
           modifiers={[buttonStyle("borderless"), controlSize("large"), tint(iosColor ?? colors.link)]}
@@ -41,3 +41,10 @@ export function TextLinkButton({ label, onPress, iosColor }: Props) {
     </Host>
   );
 }
+
+const styles = StyleSheet.create({
+  // The host only sizes its height to the button, so in a parent that centres its children it would get no width.
+  fullWidth: {
+    alignSelf: "stretch",
+  },
+});
