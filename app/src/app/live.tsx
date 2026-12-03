@@ -1,11 +1,14 @@
+import { router } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 import { useLive, useSessionData } from "@/api/LiveSessionProvider";
 import { toTimingEntries } from "@/api/timing";
 import { LiveTimingSheet } from "@/components/LiveTimingSheet";
+import { TextLinkButton } from "@/components/TextLinkButton";
 import { useScreenHeader } from "@/hooks/useScreenHeader";
 import { usePreferences } from "@/preferences/PreferencesProvider";
+import { spacing } from "@/theme";
 
 // On iOS the screen's content runs under the native header, so the expanded sheet would slide under
 // the navigation bar. The app's root safe area only covers the status bar; a provider inside the
@@ -28,7 +31,9 @@ export default function Live() {
     <SafeAreaProvider>
       <SafeAreaView edges={TOP_EDGES} mode="margin" style={styles.screen}>
         {/* Widgets and the track map go here, above the collapsed sheet. */}
-        <View style={styles.reserved} />
+        <View style={styles.reserved}>
+          <TextLinkButton label="Track in AR" onPress={() => router.push("/ar")} />
+        </View>
         <LiveTimingSheet
           entries={toTimingEntries(session, live?.state)}
           favouriteCode={favouriteDriverCode ?? undefined}
@@ -44,5 +49,7 @@ const styles = StyleSheet.create({
   },
   reserved: {
     flex: 1,
+    alignItems: "center",
+    paddingTop: spacing.lg,
   },
 });
