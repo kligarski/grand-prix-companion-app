@@ -1,18 +1,13 @@
 import {
-  ViroAmbientLight,
   ViroARImageMarker,
   ViroARScene,
   ViroARSceneNavigator,
-  Viro3DObject,
   ViroARTrackingTargets,
   ViroBox,
-  ViroDirectionalLight,
   ViroMaterials,
   ViroNode,
-  ViroQuad,
   ViroSphere,
 } from "@reactvision/react-viro";
-import { File, Paths } from "expo-file-system";
 import { useEffect, useState } from "react";
 import { PermissionsAndroid, Platform, StyleSheet } from "react-native";
 
@@ -20,7 +15,8 @@ import type { Vector3 } from "@/utils/vector3";
 import { ScreenMessage } from "@/components/ScreenMessage";
 import { palette } from "@/theme";
 
-import { MODEL_SIZE, trackShapeToObj, type TrackShape } from "./trackShape";
+import { TrackLights, TrackModel, useTrackFile } from "./TrackModel";
+import type { TrackShape } from "./trackShape";
 
 /** A car on the model. */
 export type CarPin = {
@@ -46,11 +42,6 @@ export type MarkerSceneProps = {
  */
 const MARKER_WIDTH = 0.2;
 
-/** The base is wider than the model and has to cover the whole marker, or the code shows past its edge. */
-const BASE_SIZE = MODEL_SIZE * 1.1;
-/** The base floats this far above the paper and the track this far above the base, so they don't flicker. */
-const LIFT = 0.001;
-
 const PIN_WIDTH = 0.004;
 const PIN_HEIGHT = 0.085;
 const PIN_HEAD_RADIUS = 0.013;
@@ -68,8 +59,6 @@ ViroARTrackingTargets.createTargets({
 });
 
 ViroMaterials.createMaterials({
-  arBase: { diffuseColor: palette.black, lightingModel: "Constant" },
-  arTrack: { diffuseColor: palette.arTrack, lightingModel: "Lambert" },
   arPin: { diffuseColor: palette.white, lightingModel: "Constant" },
 });
 
@@ -124,55 +113,21 @@ function Scene({ sceneNavigator }: { sceneNavigator: { viroAppProps: SceneProps 
 
   return (
     <ViroARScene>
-      <ViroAmbientLight color={palette.white} intensity={400} />
-      <ViroDirectionalLight color={palette.white} intensity={700} direction={[-0.4, -1, -0.3]} />
+      <TrackLights />
       <ViroARImageMarker target="trackMarker" onAnchorFound={onAnchor} onAnchorUpdated={onAnchor} />
       {/* A direct child of the scene is anchored in the room, which keeps it steady and in place
           when the marker leaves the view. The marker only supplies the pose. */}
       {placement ? (
         <ViroNode position={placement.position} rotation={placement.rotation}>
-          {/* The model is built z-up; the marker's y axis points out of the paper. */}
-          <ViroNode rotation={[-90, 0, 0]}>
-            <ViroQuad position={[0, 0, LIFT]} width={BASE_SIZE} height={BASE_SIZE} materials={["arBase"]} />
-            <ViroNode position={[0, 0, 2 * LIFT]}>
-              <Viro3DObject source={{ uri: trackUri }} type="OBJ" materials={["arTrack"]} />
-              {cars.map((car) => (
-                <Pin key={car.number} car={car} />
-              ))}
-            </ViroNode>
-          </ViroNode>
+          <TrackModel uri={trackUri}>
+            {cars.map((car) => (
+              <Pin key={car.number} car={car} />
+            ))}
+          </TrackModel>
         </ViroNode>
       ) : null}
     </ViroARScene>
   );
-}
-
-/**
- * The track as a model file in the cache directory, or null while it's being written. The scene loads
- * the track from a file because ViroReact gives geometry passed as arrays (`ViroGeometry`) an empty
- * bounding box, and then stops drawing it as soon as its origin, the marker, leaves the view.
- */
-function useTrackFile(shape: TrackShape) {
-  const [uri, setUri] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    // A new name each time: the renderer doesn't reload a file it has already loaded.
-    const file = new File(Paths.cache, `ar-track-${Date.now()}.obj`);
-    file.write(trackShapeToObj(shape)).then(
-      () => {
-        if (!cancelled) setUri(file.uri);
-      },
-      () => {},
-    );
-    return () => {
-      cancelled = true;
-      setUri(null);
-      if (file.exists) file.delete();
-    };
-  }, [shape]);
-
-  return uri;
 }
 
 /**

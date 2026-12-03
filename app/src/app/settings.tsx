@@ -6,15 +6,7 @@ import {
   Text as ComposeText,
 } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth, toggleable, weight } from "@expo/ui/jetpack-compose/modifiers";
-import {
-  Button as SwiftUIButton,
-  HStack,
-  Image,
-  Picker,
-  Spacer,
-  Text as SwiftUIText,
-  VStack,
-} from "@expo/ui/swift-ui";
+import { Button as SwiftUIButton, HStack, Image, Picker, Spacer, Text as SwiftUIText, VStack } from "@expo/ui/swift-ui";
 import {
   accessibilityHidden,
   accessibilityHint,
@@ -61,6 +53,7 @@ function useFavouriteDriver(): FavouriteDriver | null {
 }
 
 const openFavouritePicker = () => router.push("/favourite-driver");
+const openTracks = () => router.push("/tracks");
 
 /**
  * iOS: a Form row with the name over the team, and "Change" with a chevron, like a navigation link.
@@ -237,6 +230,11 @@ export default function Settings() {
           <FieldGroup.SectionFooter>
             <Footer>Automatic follows the system appearance.</Footer>
           </FieldGroup.SectionFooter>
+        </FieldGroup.Section>
+        <FieldGroup.Section title="Tracks">
+          <ListItem onPress={openTracks} supportingText="Every circuit on the calendar in 3D">
+            View tracks
+          </ListItem>
         </FieldGroup.Section>
       </FieldGroup>
     </Host>

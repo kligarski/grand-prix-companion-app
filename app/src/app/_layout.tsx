@@ -29,6 +29,7 @@ function RootStack() {
         <Stack.Screen name="ar" options={{ title: "Track in AR", headerShown }} />
         <Stack.Screen name="settings" options={{ title: "Settings", headerShown }} />
         <Stack.Screen name="favourite-driver" options={{ title: "Favourite driver", headerShown }} />
+        <Stack.Screen name="tracks" options={{ title: "Tracks", headerShown }} />
         <Stack.Screen name="standings/[kind]" options={{ title: "", headerShown }} />
         <Stack.Screen name="results/[round]/[session]" options={{ title: "", headerShown }} />
       </Stack.Protected>
