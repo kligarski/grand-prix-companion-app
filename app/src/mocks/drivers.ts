@@ -1,4 +1,11 @@
-import type { DriverPickerItem, DriverTableEntry, StandingsTableEntry } from "@/components/ui";
+import type { TimingEntry } from "@/api/timing";
+import type {
+  DriverPickerItem,
+  DriverTableEntry,
+  MiniSectorStatus,
+  StandingsTableEntry,
+  TimingDetailsData,
+} from "@/components/ui";
 import { teamColors } from "@/theme";
 
 export const FAVOURITE_CODE = "KOV";
@@ -26,6 +33,89 @@ export const raceTiming: DriverTableEntry[] = [
   { position: 7, code: "RUI", teamColor: teamColors.ember, value: "+0.932", tyre: "HARD" },
   { position: 8, code: "BEK", teamColor: teamColors.dune, value: "+2.118", tyre: "HARD" },
   { position: 12, code: "KOV", teamColor: teamColors.fjord, value: "+0.844", tyre: "MEDIUM" },
+];
+
+const fullLap: TimingDetailsData = {
+  sectors: [
+    { label: "S1 30.981", note: "−0.142", status: "sessionBest" },
+    { label: "S2 46.702", note: "−0.065", status: "personalBest" },
+    { label: "S3 28.874", note: "+0.112", status: "noImprovement" },
+  ],
+  stats: [
+    { value: "1:46.557", label: "Last lap" },
+    { value: "1:46.215", label: "Best lap" },
+    { value: "1", label: "Pit stop" },
+  ],
+};
+
+const midLap: TimingDetailsData = {
+  sectors: [
+    { label: "S1 31.204", note: "+0.188", status: "noImprovement" },
+    { label: "S2 46.913", note: "−0.031", status: "personalBest" },
+    { label: "S3 —", status: "inProgress" },
+  ],
+  stats: [
+    { value: "1:47.102", label: "Last lap" },
+    { value: "1:46.630", label: "Best lap" },
+    { value: "2", label: "Pit stops" },
+  ],
+};
+
+const lapStart: TimingDetailsData = {
+  sectors: [
+    { label: "S1 —", status: "inProgress" },
+    { label: "S2 —", status: "none" },
+    { label: "S3 —", status: "none" },
+  ],
+  stats: [
+    { value: "1:47.940", label: "Last lap" },
+    { value: "1:47.003", label: "Best lap" },
+  ],
+};
+
+const retiredLap: TimingDetailsData = {
+  sectors: [
+    { label: "S1 31.402", note: "+0.421", status: "noImprovement" },
+    { label: "S2 —", status: "none" },
+    { label: "S3 —", status: "none" },
+  ],
+  stats: [
+    { value: "1:48.311", label: "Last lap" },
+    { value: "1:47.506", label: "Best lap" },
+    { value: "1", label: "Pit stop" },
+  ],
+};
+
+export const MINI_SECTOR_COUNT = 24;
+
+const MINI_SECTOR_PATTERN: MiniSectorStatus[] = [
+  "sessionBest",
+  "personalBest",
+  "noImprovement",
+  "noImprovement",
+  "personalBest",
+  "noImprovement",
+  "sessionBest",
+  "noImprovement",
+  "personalBest",
+  "noImprovement",
+  "noImprovement",
+  "personalBest",
+];
+
+export function mockMiniSectors(driven: number): MiniSectorStatus[] {
+  return Array.from({ length: MINI_SECTOR_COUNT }, (_, index) =>
+    index < driven ? MINI_SECTOR_PATTERN[index % MINI_SECTOR_PATTERN.length] : "none",
+  );
+}
+
+export const liveTiming: TimingEntry[] = [
+  ...raceTiming.map((entry, index) => ({
+    ...entry,
+    miniSectors: mockMiniSectors([MINI_SECTOR_COUNT, 16, 2][index % 3] - (index % 2)),
+    details: [fullLap, midLap, lapStart][index % 3],
+  })),
+  { position: 20, code: "NAS", teamColor: teamColors.ember, value: "DNF", retired: true, details: retiredLap },
 ];
 
 export const driverStandings: StandingsTableEntry[] = [

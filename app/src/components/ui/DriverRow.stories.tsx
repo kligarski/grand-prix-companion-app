@@ -1,10 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-native";
+import { useState } from "react";
 import { fn } from "storybook/test";
 
 import { teamColors } from "@/theme";
 
+import { liveTiming } from "@/mocks/drivers";
+
 import { DriverRow } from "./DriverRow";
-import { SectorSplits } from "./SectorSplits";
+import { TimingDetails } from "./TimingDetails";
 import { TyreBadge } from "./TyreBadge";
 
 const meta = {
@@ -46,21 +49,83 @@ export const TimingWithTyre: Story = {
   render: (args) => <DriverRow {...args} trailing={<TyreBadge compound="HARD" />} />,
 };
 
+export const Retired: Story = {
+  args: {
+    position: 20,
+    code: "NAS",
+    name: undefined,
+    teamColor: teamColors.ember,
+    value: "DNF",
+    retired: true,
+    onPress: fn(),
+  },
+};
+
+export const RetiredFavourite: Story = {
+  args: {
+    position: 20,
+    code: "KOV",
+    name: undefined,
+    teamColor: teamColors.fjord,
+    value: "DNF",
+    retired: true,
+    isFavourite: true,
+    onPress: fn(),
+  },
+};
+
 export const Expanded: Story = {
   args: {
     name: undefined,
     value: "+0.412",
+    expanded: true,
     onPress: fn(),
   },
   render: (args) => (
-    <DriverRow {...args} trailing={<TyreBadge compound="HARD" />}>
-      <SectorSplits
-        sectors={[
-          { label: "S1 28.114", note: "Personal best", status: "personalBest" },
-          { label: "S2 34.902", note: "Session best", status: "sessionBest" },
-          { label: "S3 —", note: "Safety car", status: "none" },
-        ]}
-      />
-    </DriverRow>
+    <DriverRow
+      {...args}
+      trailing={<TyreBadge compound="HARD" />}
+      renderDetails={() => <TimingDetails {...liveTiming[0].details} />}
+    />
   ),
+};
+
+export const ExpandedFavourite: Story = {
+  args: {
+    position: 12,
+    code: "KOV",
+    name: undefined,
+    teamColor: teamColors.fjord,
+    value: "+0.844",
+    isFavourite: true,
+    expanded: true,
+    onPress: fn(),
+  },
+  render: (args) => (
+    <DriverRow
+      {...args}
+      trailing={<TyreBadge compound="MEDIUM" />}
+      renderDetails={() => <TimingDetails {...liveTiming[1].details} highlighted />}
+    />
+  ),
+};
+
+export const Toggle: Story = {
+  args: {
+    name: undefined,
+    value: "+0.412",
+  },
+  render: function ToggleStory(args) {
+    const [expanded, setExpanded] = useState(false);
+
+    return (
+      <DriverRow
+        {...args}
+        trailing={<TyreBadge compound="HARD" />}
+        expanded={expanded}
+        onPress={() => setExpanded((current) => !current)}
+        renderDetails={() => <TimingDetails {...liveTiming[0].details} />}
+      />
+    );
+  },
 };

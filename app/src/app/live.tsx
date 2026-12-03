@@ -34,10 +34,7 @@ export default function Live() {
         <View style={styles.reserved}>
           <TextLinkButton label="Track in AR" onPress={() => router.push("/ar")} />
         </View>
-        <LiveTimingSheet
-          entries={toTimingEntries(session, live?.state)}
-          favouriteCode={favouriteDriverCode ?? undefined}
-        />
+        <LiveTimingSheet entries={toTimingEntries(session, live)} favouriteCode={favouriteDriverCode ?? undefined} />
       </SafeAreaView>
     </SafeAreaProvider>
   );

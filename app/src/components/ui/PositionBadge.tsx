@@ -9,21 +9,23 @@ const LEAN = 0.21;
 const leanFor = (height: number) => Math.ceil((height * LEAN) / 2);
 
 const MD = { width: 44, height: 40 };
+export const POSITION_BADGE_WIDTH = MD.width;
 const LG = { width: 76, height: 60 };
 
 type Props = {
   position: number | string;
   size?: "md" | "lg";
   rounded?: boolean;
+  muted?: boolean;
 };
 
-export function PositionBadge({ position, size = "md", rounded = true }: Props) {
+export function PositionBadge({ position, size = "md", rounded = true, muted = false }: Props) {
   const styles = useStyles();
   const large = size === "lg";
 
   return (
     <View style={[styles.container, large ? styles.containerLg : styles.containerMd, rounded && styles.rounded]}>
-      <View style={[styles.fill, large ? styles.fillLg : styles.fillMd]} />
+      <View style={[styles.fill, large ? styles.fillLg : styles.fillMd, muted && styles.fillMuted]} />
       <View style={[styles.label, large ? styles.labelLg : styles.labelMd]}>
         <AppText variant={large ? "title" : "headline"} color="onPrimary" tabular>
           {position}
@@ -49,6 +51,9 @@ const useStyles = createThemedStyles(({ colors }) => ({
     bottom: 0,
     backgroundColor: colors.primary,
     transform: [{ skewX: SLANT }],
+  },
+  fillMuted: {
+    backgroundColor: colors.primaryMuted,
   },
   fillMd: { left: -leanFor(MD.height) * 2, right: leanFor(MD.height) },
   fillLg: { left: -leanFor(LG.height) * 2, right: leanFor(LG.height) },

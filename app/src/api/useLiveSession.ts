@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
 
-import type { ClientMessage, PositionFrame, ServerMessage, SessionState } from "./protocol";
+import type { ClientMessage, DriverNumber, Patch, PositionFrame, ServerMessage, SessionState } from "./protocol";
 import { applyPatch, websocketUrl } from "./server";
 
 export type LiveStatus = "idle" | "connecting" | "open" | "closed" | "error";
@@ -13,21 +13,56 @@ export type LiveSession = {
   state: SessionState;
   /** Latest car positions received. */
   positions: PositionFrame | null;
+  previousBestSectorsMs: PreviousBestSectors;
 };
+
+export type PreviousBestSectors = Record<DriverNumber, (number | null)[]>;
+
+function trackPreviousBests(
+  previous: PreviousBestSectors,
+  before: SessionState,
+  after: SessionState,
+  patch: Patch,
+): PreviousBestSectors {
+  let result = previous;
+  for (const number of Object.keys(patch.drivers ?? {})) {
+    const old = before.drivers[number]?.bestSectorsMs;
+    const current = after.drivers[number]?.bestSectorsMs;
+    if (!old || !current || old === current) continue;
+    const kept = result[number] ?? [];
+    result = {
+      ...result,
+      [number]: current.map((ms, index) => (ms !== old[index] ? (old[index] ?? null) : (kept[index] ?? null))),
+    };
+  }
+  return result;
+}
 
 function reduce(live: LiveSession | null, message: ServerMessage): LiveSession | null {
   switch (message.type) {
     case "snapshot":
-      return { t: message.t, liveT: message.liveT, delayMs: message.delayMs, state: message.state, positions: null };
-    case "update":
+      return {
+        t: message.t,
+        liveT: message.liveT,
+        delayMs: message.delayMs,
+        state: message.state,
+        positions: null,
+        previousBestSectorsMs: {},
+      };
+    case "update": {
       if (!live) return live;
+      const state = message.patch ? applyPatch(live.state, message.patch) : live.state;
       return {
         ...live,
         t: message.t,
         liveT: message.liveT,
-        state: message.patch ? applyPatch(live.state, message.patch) : live.state,
+        state,
         positions: message.positions?.at(-1) ?? live.positions,
+        previousBestSectorsMs: message.patch
+          ? trackPreviousBests(live.previousBestSectorsMs, live.state, state, message.patch)
+          : live.previousBestSectorsMs,
       };
+    }
     case "error":
       return live;
   }

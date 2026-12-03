@@ -6,6 +6,7 @@ export { DriverRow } from "./DriverRow";
 export { DriverTable, type DriverTableEntry } from "./DriverTable";
 export { Icon, iconNames, type IconName } from "./Icon";
 export { LiveBadge } from "./LiveBadge";
+export { MiniSectorStrip, type MiniSectorStatus } from "./MiniSectorStrip";
 export { PositionBadge } from "./PositionBadge";
 export { RoundChips, type RoundChip } from "./RoundChips";
 export { SectionHeader } from "./SectionHeader";
@@ -13,5 +14,6 @@ export { SectorSplits, type SectorSplit, type SectorStatus } from "./SectorSplit
 export { StandingRow } from "./StandingRow";
 export { StandingsTable, type StandingsTableEntry } from "./StandingsTable";
 export { TeamStripe } from "./TeamStripe";
+export { TimingDetails, type TimingDetailsData, type TimingStat } from "./TimingDetails";
 export { TyreBadge, type TyreCompound } from "./TyreBadge";
 export { WeekendSchedule, type WeekendSession } from "./WeekendSchedule";
