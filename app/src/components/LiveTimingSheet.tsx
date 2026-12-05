@@ -8,21 +8,31 @@ import { DriverTable, SectionHeader, TimingDetails } from "@/components/ui";
 import { createThemedStyles, radii, spacing } from "@/theme";
 
 // Collapsed leaves the top of the screen for widgets and the track map; expanded fills the screen.
-// No closed detent: timing is always visible. No `'content'` detent and no `lazy` either (a known
-// iOS crash with that pair).
-const DETENTS: Detent[] = ["45%", "100%"];
-const COLLAPSED = 0;
-const EXPANDED = 1;
+// Hidden makes room for the whole map; only the screen can hide the sheet, dragging never goes there.
+// No `'content'` detent and no `lazy` (a known iOS crash with that pair).
+/** How much of the screen the collapsed sheet covers. */
+export const COLLAPSED_SHEET_HEIGHT = 0.5;
+const DETENTS: Detent[] = [{ value: 0, programmatic: true }, `${COLLAPSED_SHEET_HEIGHT * 100}%`, "100%"];
+const HIDDEN = 0;
+const COLLAPSED = 1;
+const EXPANDED = 2;
 
 // The list's end sits at the bottom of the screen when expanded, so its last row needs the home
 // indicator's (iOS) or the navigation bar's (Android edge to edge) height below it.
 const BOTTOM_EDGES = ["bottom"] as const;
 
 const GRABBER = { width: 36, height: 5 };
+/** Grey rows the size of the real ones, until those render: enough to fill the collapsed sheet. */
+const PLACEHOLDER_ROWS = Array.from({ length: 10 }, (_, index) => index);
+const ROW_HEIGHT = 40;
 
 type Props = {
   entries: readonly TimingEntry[];
   favouriteCode?: string;
+  /** Moves the sheet out of the way; it comes back collapsed. */
+  hidden?: boolean;
+  /** Shows grey rows instead of `entries`, which are many and slow to render the first time. */
+  placeholder?: boolean;
 };
 
 /**
@@ -30,7 +40,7 @@ type Props = {
  * When expanded, the list scrolls; a drag up on the list expands the sheet first, and a drag down
  * that starts at the top of the list collapses it.
  */
-export function LiveTimingSheet({ entries, favouriteCode }: Props) {
+export function LiveTimingSheet({ entries, favouriteCode, hidden = false, placeholder = false }: Props) {
   const styles = useStyles();
   const [index, setIndex] = useState(COLLAPSED);
   const [expandedCode, setExpandedCode] = useState<string>();
@@ -50,9 +60,8 @@ export function LiveTimingSheet({ entries, favouriteCode }: Props) {
   return (
     <BottomSheet
       detents={DETENTS}
-      index={index}
+      index={hidden ? HIDDEN : index}
       onIndexChange={changeIndex}
-      animateIn={false}
       surface={<View style={styles.surface} />}
       surfaceStyle={styles.surfaceShape}
     >
@@ -72,13 +81,21 @@ export function LiveTimingSheet({ entries, favouriteCode }: Props) {
       </Pressable>
       <ScrollView ref={listRef} style={styles.list} contentContainerStyle={styles.listContent}>
         <SafeAreaView edges={BOTTOM_EDGES}>
-          <DriverTable
-            entries={entries}
-            favouriteCode={favouriteCode}
-            expandedCode={expandedCode}
-            onEntryPress={toggleEntry}
-            renderDetails={(entry) => <TimingDetails {...entry.details} highlighted={entry.code === favouriteCode} />}
-          />
+          {placeholder ? (
+            <View style={styles.placeholder} accessible accessibilityLabel="Loading timing">
+              {PLACEHOLDER_ROWS.map((row) => (
+                <View key={row} style={styles.placeholderRow} />
+              ))}
+            </View>
+          ) : (
+            <DriverTable
+              entries={entries}
+              favouriteCode={favouriteCode}
+              expandedCode={expandedCode}
+              onEntryPress={toggleEntry}
+              renderDetails={(entry) => <TimingDetails {...entry.details} highlighted={entry.code === favouriteCode} />}
+            />
+          )}
         </SafeAreaView>
       </ScrollView>
     </BottomSheet>
@@ -117,6 +134,15 @@ const useStyles = createThemedStyles(({ colors }) => ({
   },
   list: {
     flex: 1,
+  },
+  // The same gap, shape and colour as `DriverTable` rows, so swapping them moves nothing.
+  placeholder: {
+    gap: spacing.sm,
+  },
+  placeholderRow: {
+    height: ROW_HEIGHT,
+    borderRadius: radii.md,
+    backgroundColor: colors.surfaceElevated,
   },
   listContent: {
     paddingHorizontal: spacing.lg,
