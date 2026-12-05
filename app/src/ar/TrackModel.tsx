@@ -22,6 +22,7 @@ const LIFT = 0.001;
 
 ViroMaterials.createMaterials({
   arBase: { diffuseColor: palette.black, lightingModel: "Constant" },
+  arBaseUnderside: { diffuseTexture: require("../../assets/images/ar-base-underside.png"), lightingModel: "Constant" },
   arTrack: { diffuseColor: palette.arTrack, lightingModel: "Lambert" },
 });
 
@@ -81,6 +82,13 @@ export function TrackModel({ uri, children, onLoad }: Props) {
   return (
     <ViroNode rotation={[-90, 0, 0]}>
       <ViroQuad position={[0, 0, LIFT]} width={BASE_SIZE} height={BASE_SIZE} materials={["arBase"]} />
+      <ViroQuad
+        position={[0, 0, LIFT / 2]}
+        rotation={[180, 0, 0]}
+        width={BASE_SIZE}
+        height={BASE_SIZE}
+        materials={["arBaseUnderside"]}
+      />
       <ViroNode position={[0, 0, 2 * LIFT]}>
         <Viro3DObject key={uri} source={{ uri }} type="OBJ" materials={["arTrack"]} onLoadEnd={onLoad} />
         {children}
