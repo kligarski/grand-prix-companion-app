@@ -1,38 +1,26 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { useLive, useSessionData } from "@/api/LiveSessionProvider";
-import { MarkerScene, type CarPin } from "@/ar/MarkerScene";
+import { useCarPins } from "@/ar/carPins";
+import { MarkerScene } from "@/ar/MarkerScene";
 import type { TrackShape } from "@/ar/trackShape";
-import { useTrackShape } from "@/ar/useTrackShape";
-import { ScreenMessage } from "@/components/ScreenMessage";
+import { WithTrackShape } from "@/ar/WithTrackShape";
 import { AppText } from "@/components/ui";
+import { useAppeared } from "@/hooks/useAppeared";
 import { useScreenHeader } from "@/hooks/useScreenHeader";
-import { usePreferences } from "@/preferences/PreferencesProvider";
-import { createThemedStyles, radii, spacing } from "@/theme";
+import { createThemedStyles, palette, radii, spacing } from "@/theme";
 
 function TrackInAr({ shape }: { shape: TrackShape }) {
   const styles = useStyles();
-  const { session } = useSessionData();
-  const { live } = useLive();
-  const { favouriteDriverCode } = usePreferences();
+  const cars = useCarPins(shape);
   const [placed, setPlaced] = useState(false);
-
-  const positions = live?.positions?.cars ?? {};
-  const cars: CarPin[] = (session?.drivers ?? []).flatMap((driver) => {
-    const position = positions[driver.number];
-    if (!position) return [];
-    return {
-      number: driver.number,
-      position: shape.place(position),
-      colour: driver.teamColour,
-      favourite: driver.code === favouriteDriverCode,
-    };
-  });
+  // The AR view is slow to start (camera, renderer). Started once the screen is in, it doesn't hold up
+  // the push, nor the screen underneath noticing it's covered: see `useAppeared`.
+  const appeared = useAppeared();
 
   return (
     <View style={layout.screen}>
-      <MarkerScene shape={shape} cars={cars} onPlaced={() => setPlaced(true)} />
+      {appeared ? <MarkerScene shape={shape} cars={cars} onPlaced={() => setPlaced(true)} /> : null}
       {placed ? null : (
         <View style={layout.hintArea} pointerEvents="none">
           <View style={styles.hint}>
@@ -45,31 +33,15 @@ function TrackInAr({ shape }: { shape: TrackShape }) {
 }
 
 export default function ARTrack() {
-  const { session, sessionError, loading: sessionLoading, reload } = useSessionData();
-  const { shape, failed, loading, retry } = useTrackShape(session?.circuitId);
-
   useScreenHeader({ title: "Track in AR" });
-
-  if (!session) {
-    return sessionError && !sessionLoading ? (
-      <ScreenMessage message="Couldn't load the session" onRetry={reload} />
-    ) : (
-      <ScreenMessage message="Loading…" loading />
-    );
-  }
-  if (!shape) {
-    return failed && !loading ? (
-      <ScreenMessage message="Couldn't load the track" onRetry={retry} />
-    ) : (
-      <ScreenMessage message="Loading…" loading />
-    );
-  }
-  return <TrackInAr shape={shape} />;
+  return <WithTrackShape>{(shape) => <TrackInAr shape={shape} />}</WithTrackShape>;
 }
 
 const layout = StyleSheet.create({
+  // Black like the camera view before its first frame.
   screen: {
     flex: 1,
+    backgroundColor: palette.black,
   },
   hintArea: {
     position: "absolute",

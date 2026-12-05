@@ -1,0 +1,108 @@
+diff --git a/node_modules/expo-gl/android/src/main/java/expo/modules/gl/GLContext.java b/node_modules/expo-gl/android/src/main/java/expo/modules/gl/GLContext.java
+index 082c40f..6eda7a2 100644
+--- a/node_modules/expo-gl/android/src/main/java/expo/modules/gl/GLContext.java
++++ b/node_modules/expo-gl/android/src/main/java/expo/modules/gl/GLContext.java
+@@ -40,7 +40,7 @@ public class GLContext {
+   private int mEXGLCtxId = -1;
+ 
+   private final GLModule mManager;
+-  private GLThread mGLThread;
++  private volatile GLThread mGLThread;
+   private EGLDisplay mEGLDisplay;
+   private EGLSurface mEGLSurface;
+   private EGLContext mEGLContext;
+@@ -86,9 +86,17 @@ public class GLContext {
+     ModuleRegistry moduleRegistry = mManager.getAppContext().getLegacyModuleRegistry();
+     final UIManager uiManager = moduleRegistry.getModule(UIManager.class);
+     final JavaScriptContextProvider jsContextProvider = moduleRegistry.getModule(JavaScriptContextProvider.class);
+-    uiManager.runOnClientCodeQueueThread(new Runnable() {
++    final GLThread thread = mGLThread;
++    // The legacy JS queue (`runOnClientCodeQueueThread`) never runs what it is given under the new
++    // architecture, so the context would never reach JS. The runtime's scheduler does.
++    final Runnable prepare = new Runnable() {
+       @Override
+       public void run() {
++        // The surface went away (and maybe came back with a new context) before this ran. Telling JS
++        // about a context that no longer exists would make GLView fail to find it.
++        if (mGLThread != thread) {
++          return;
++        }
+         long jsContextRef = jsContextProvider.getJavaScriptContextRef();
+         synchronized (uiManager) {
+           if (jsContextRef != 0) {
+@@ -109,6 +117,10 @@ public class GLContext {
+           completionCallback.run();
+         }
+       }
++    };
++    mManager.getAppContext().getRuntime().schedule(() -> {
++      prepare.run();
++      return kotlin.Unit.INSTANCE;
+     });
+   }
+ 
+diff --git a/node_modules/expo-gl/android/src/main/java/expo/modules/gl/GLView.kt b/node_modules/expo-gl/android/src/main/java/expo/modules/gl/GLView.kt
+index 72dfb8b..d5007fa 100644
+--- a/node_modules/expo-gl/android/src/main/java/expo/modules/gl/GLView.kt
++++ b/node_modules/expo-gl/android/src/main/java/expo/modules/gl/GLView.kt
+@@ -3,6 +3,9 @@ package expo.modules.gl
+ import android.annotation.SuppressLint
+ import android.content.Context
+ import android.graphics.SurfaceTexture
++import android.graphics.drawable.BitmapDrawable
++import android.graphics.drawable.InsetDrawable
++import android.view.View
+ import android.view.TextureView
+ import android.view.TextureView.SurfaceTextureListener
+ import expo.modules.kotlin.AppContext
+@@ -59,6 +62,7 @@ class GLView(context: Context, appContext: AppContext) : TextureView(context), S
+   }
+ 
+   override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean {
++    hasFrame = false
+     glContext.destroy()
+ 
+     // reset flag, so the context will be recreated when the new surface is available
+@@ -74,7 +78,41 @@ class GLView(context: Context, appContext: AppContext) : TextureView(context), S
+     }
+   }
+ 
+-  override fun onSurfaceTextureUpdated(surface: SurfaceTexture) = Unit
++  override fun onSurfaceTextureUpdated(surface: SurfaceTexture) {
++    hasFrame = true
++    // A new frame is up: the picture of the old one can go.
++    snapshotHost?.let { host -> host.post { if (snapshotHost === host) clearSnapshot() } }
++  }
++
++  // A TextureView loses its picture as soon as it's detached, e.g. when a screen transition moves the
++  // leaving screen into an overlay, or a list takes a row out. Until it draws again, its last frame
++  // is shown by the parent instead, so the view doesn't blink empty.
++  private var snapshotHost: View? = null
++  // Whether the current surface has shown a frame. One that hasn't would only give an empty picture,
++  // so the picture taken before stays.
++  private var hasFrame = false
++
++  override fun onDetachedFromWindow() {
++    val host = parent as? View
++    if (host != null && isAvailable && hasFrame) {
++      getBitmap()?.let { bitmap ->
++        host.foreground = InsetDrawable(
++          BitmapDrawable(resources, bitmap),
++          left,
++          top,
++          host.width - right,
++          host.height - bottom
++        )
++        snapshotHost = host
++      }
++    }
++    super.onDetachedFromWindow()
++  }
++
++  private fun clearSnapshot() {
++    snapshotHost?.foreground = null
++    snapshotHost = null
++  }
+ 
+   fun flush() {
+     glContext.flush()
