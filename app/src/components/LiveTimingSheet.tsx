@@ -3,7 +3,8 @@ import { useRef, useState, type ComponentRef } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { DriverTable, SectionHeader, type DriverTableEntry } from "@/components/ui";
+import type { TimingEntry } from "@/api/timing";
+import { DriverTable, SectionHeader, TimingDetails } from "@/components/ui";
 import { createThemedStyles, radii, spacing } from "@/theme";
 
 // Collapsed leaves the top of the screen for widgets and the track map; expanded fills the screen.
@@ -20,7 +21,7 @@ const BOTTOM_EDGES = ["bottom"] as const;
 const GRABBER = { width: 36, height: 5 };
 
 type Props = {
-  entries: readonly DriverTableEntry[];
+  entries: readonly TimingEntry[];
   favouriteCode?: string;
 };
 
@@ -32,6 +33,7 @@ type Props = {
 export function LiveTimingSheet({ entries, favouriteCode }: Props) {
   const styles = useStyles();
   const [index, setIndex] = useState(COLLAPSED);
+  const [expandedCode, setExpandedCode] = useState<string>();
   const listRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const expanded = index === EXPANDED;
 
@@ -41,6 +43,9 @@ export function LiveTimingSheet({ entries, favouriteCode }: Props) {
     setIndex(next);
     if (next === COLLAPSED) listRef.current?.scrollTo({ y: 0 });
   };
+
+  const toggleEntry = (entry: TimingEntry) =>
+    setExpandedCode((current) => (current === entry.code ? undefined : entry.code));
 
   return (
     <BottomSheet
@@ -67,7 +72,13 @@ export function LiveTimingSheet({ entries, favouriteCode }: Props) {
       </Pressable>
       <ScrollView ref={listRef} style={styles.list} contentContainerStyle={styles.listContent}>
         <SafeAreaView edges={BOTTOM_EDGES}>
-          <DriverTable entries={entries} favouriteCode={favouriteCode} />
+          <DriverTable
+            entries={entries}
+            favouriteCode={favouriteCode}
+            expandedCode={expandedCode}
+            onEntryPress={toggleEntry}
+            renderDetails={(entry) => <TimingDetails {...entry.details} highlighted={entry.code === favouriteCode} />}
+          />
         </SafeAreaView>
       </ScrollView>
     </BottomSheet>

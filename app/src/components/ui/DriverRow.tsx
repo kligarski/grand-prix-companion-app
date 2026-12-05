@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
 
 import { createThemedStyles, radii, spacing } from "@/theme";
 
 import { AppText } from "./AppText";
-import { PositionBadge } from "./PositionBadge";
+import { Collapsible, useCollapsible } from "./Collapsible";
+import { POSITION_BADGE_WIDTH, PositionBadge } from "./PositionBadge";
 import { TeamStripe } from "./TeamStripe";
 
 type Props = {
@@ -19,10 +21,12 @@ type Props = {
   /** Extra content after the value, e.g. a tyre badge. */
   trailing?: ReactNode;
   isFavourite?: boolean;
+  retired?: boolean;
   favouriteLabel?: string;
   onPress?: () => void;
+  expanded?: boolean;
   /** Expanded details shown under the row (timing sector breakdown). */
-  children?: ReactNode;
+  renderDetails?: () => ReactNode;
 };
 
 export function DriverRow({
@@ -33,20 +37,27 @@ export function DriverRow({
   value,
   trailing,
   isFavourite = false,
+  retired = false,
   favouriteLabel = "your driver",
   onPress,
-  children,
+  expanded,
+  renderDetails,
 }: Props) {
   const styles = useStyles();
-  const textColor = isFavourite ? "onHighlight" : "text";
   const secondaryColor = isFavourite ? "onHighlightSecondary" : "textSecondary";
+  const textColor = retired ? secondaryColor : isFavourite ? "onHighlight" : "text";
   const subtitle = [name, isFavourite ? favouriteLabel : null].filter(Boolean).join(" · ");
   const containerStyle = [styles.container, isFavourite && styles.containerFavourite];
+  const collapsible = useCollapsible(expanded ?? false);
+  const { progress } = collapsible;
+  const badgeCorner = useAnimatedStyle(() => ({ borderBottomLeftRadius: radii.md * (1 - progress.value) }));
 
   const content = (
     <>
       <View style={styles.header}>
-        <PositionBadge position={position} rounded={false} />
+        <Animated.View style={[styles.badgeClip, badgeCorner]}>
+          <PositionBadge position={position} rounded={false} muted={retired} />
+        </Animated.View>
         <View style={styles.headerContent}>
           <TeamStripe color={teamColor} />
           <AppText variant="headline" color={textColor}>
@@ -66,7 +77,9 @@ export function DriverRow({
           {trailing}
         </View>
       </View>
-      {children ? <View style={styles.details}>{children}</View> : null}
+      {renderDetails ? (
+        <Collapsible state={collapsible} render={() => <View style={styles.details}>{renderDetails()}</View>} />
+      ) : null}
     </>
   );
 
@@ -82,6 +95,7 @@ export function DriverRow({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
+      accessibilityState={expanded === undefined ? undefined : { expanded }}
       style={({ pressed }) => [containerStyle, pressed && styles.pressed]}
     >
       {content}
@@ -105,6 +119,9 @@ const useStyles = createThemedStyles(({ colors }) => ({
     flexDirection: "row",
     alignItems: "center",
   },
+  badgeClip: {
+    overflow: "hidden",
+  },
   headerContent: {
     flex: 1,
     flexDirection: "row",
@@ -119,7 +136,8 @@ const useStyles = createThemedStyles(({ colors }) => ({
     flex: 1,
   },
   details: {
-    paddingHorizontal: spacing.lg,
+    paddingLeft: POSITION_BADGE_WIDTH + spacing.md,
+    paddingRight: spacing.md,
     paddingBottom: spacing.md,
   },
 }));

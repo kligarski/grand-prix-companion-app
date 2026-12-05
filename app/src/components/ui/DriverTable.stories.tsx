@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-native";
 import { useState } from "react";
 
-import { FAVOURITE_CODE, qualifyingResults, raceTiming } from "@/mocks/drivers";
+import { FAVOURITE_CODE, liveTiming, qualifyingResults } from "@/mocks/drivers";
 
 import { DriverTable } from "./DriverTable";
-import { SectorSplits } from "./SectorSplits";
+import { TimingDetails } from "./TimingDetails";
 
 const meta = {
   title: "UI/DriverTable",
@@ -37,7 +37,7 @@ export const NoFavourite: Story = {
 
 export const LiveTiming: Story = {
   args: {
-    entries: raceTiming,
+    entries: liveTiming,
     limit: undefined,
     showNames: false,
   },
@@ -47,17 +47,10 @@ export const LiveTiming: Story = {
     return (
       <DriverTable
         {...args}
+        entries={liveTiming}
         expandedCode={expandedCode}
         onEntryPress={(entry) => setExpandedCode((current) => (current === entry.code ? undefined : entry.code))}
-        renderDetails={() => (
-          <SectorSplits
-            sectors={[
-              { label: "S1 28.114", note: "Personal best", status: "personalBest" },
-              { label: "S2 34.902", note: "Session best", status: "sessionBest" },
-              { label: "S3 —", note: "Safety car", status: "none" },
-            ]}
-          />
-        )}
+        renderDetails={(entry) => <TimingDetails {...entry.details} highlighted={entry.code === args.favouriteCode} />}
       />
     );
   },

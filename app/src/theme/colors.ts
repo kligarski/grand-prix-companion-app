@@ -69,6 +69,7 @@ export type ColorTokens = {
   /** Filled buttons, active chips, position badges */
   primary: string;
   onPrimary: string;
+  primaryMuted: string;
   /** Text links ("Full results", "More details") and section labels */
   link: string;
   live: string;
@@ -100,6 +101,7 @@ export const darkColors: ColorTokens = {
 
   primary: palette.brand,
   onPrimary: "#FFFFFF",
+  primaryMuted: "#57585D",
   link: "#6E8FFF",
   live: "#FF5A4E",
 
@@ -128,6 +130,7 @@ export const lightColors: ColorTokens = {
 
   primary: palette.brand,
   onPrimary: "#FFFFFF",
+  primaryMuted: "#7C7B81",
   link: "#1D4ED8",
   live: "#D80015",
 
