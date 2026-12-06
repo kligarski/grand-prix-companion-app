@@ -1,5 +1,6 @@
 import Storage from "expo-sqlite/kv-store";
 
+import type { RaceAlertKind } from "@/api/raceAlerts";
 import type { ThemePreference } from "@/theme";
 
 export type Preferences = {
@@ -11,6 +12,10 @@ export type Preferences = {
   /** Whether results and standings are shown without a blur. */
   showSpoilers: boolean;
   appearance: ThemePreference;
+  /** Whether the live screen shows the race in a Live Activity (iOS) or a live update (Android). */
+  liveActivity: boolean;
+  /** Which race alerts the live screen sends while the app is in the background. */
+  alerts: Record<RaceAlertKind, boolean>;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -19,10 +24,26 @@ export const DEFAULT_PREFERENCES: Preferences = {
   onboardingDone: false,
   showSpoilers: true,
   appearance: "system",
+  liveActivity: true,
+  alerts: { flags: true, favourite: true, result: true },
 };
 
 const KEY = "preferences";
 const APPEARANCES: readonly ThemePreference[] = ["system", "light", "dark"];
+
+function booleanOr(value: unknown, fallback: boolean): boolean {
+  return typeof value === "boolean" ? value : fallback;
+}
+
+function parseAlerts(value: unknown): Preferences["alerts"] {
+  const stored = (typeof value === "object" && value !== null ? value : {}) as Partial<Record<RaceAlertKind, unknown>>;
+  const defaults = DEFAULT_PREFERENCES.alerts;
+  return {
+    flags: booleanOr(stored.flags, defaults.flags),
+    favourite: booleanOr(stored.favourite, defaults.favourite),
+    result: booleanOr(stored.result, defaults.result),
+  };
+}
 
 /** Keeps each stored field that has the right type and falls back to the default for the rest. */
 function parse(value: unknown): Preferences {
@@ -33,9 +54,11 @@ function parse(value: unknown): Preferences {
     version: 1,
     favouriteDriverCode:
       typeof stored.favouriteDriverCode === "string" ? stored.favouriteDriverCode : defaults.favouriteDriverCode,
-    onboardingDone: typeof stored.onboardingDone === "boolean" ? stored.onboardingDone : defaults.onboardingDone,
-    showSpoilers: typeof stored.showSpoilers === "boolean" ? stored.showSpoilers : defaults.showSpoilers,
+    onboardingDone: booleanOr(stored.onboardingDone, defaults.onboardingDone),
+    showSpoilers: booleanOr(stored.showSpoilers, defaults.showSpoilers),
     appearance: APPEARANCES.find((appearance) => appearance === stored.appearance) ?? defaults.appearance,
+    liveActivity: booleanOr(stored.liveActivity, defaults.liveActivity),
+    alerts: parseAlerts(stored.alerts),
   };
 }
 

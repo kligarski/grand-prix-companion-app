@@ -7,7 +7,7 @@ import type {
   TyreCompound,
 } from "@/components/ui";
 
-import type { DriverState, Gap, MiniSector, SessionDetails, TrackStatus } from "./protocol";
+import type { DriverState, Gap, MiniSector, SessionDetails, SessionState, TrackStatus } from "./protocol";
 import type { LiveSession } from "./useLiveSession";
 
 /** A timing-list row: unlike DriverTableEntry, always a numeric position and an interval (or "DNF") in value. */
@@ -39,8 +39,14 @@ export function formatInterval(gap: Gap, position: number): string {
   return gap.ms === null ? "–" : `+${(gap.ms / 1000).toFixed(3)}`;
 }
 
-function isOut(driver: DriverState): boolean {
+/** Retired, or stopped on track. */
+export function isOut(driver: DriverState): boolean {
   return driver.retired || driver.stopped;
+}
+
+/** Past the chequered flag. */
+export function isOver(state: SessionState): boolean {
+  return state.sessionStatus === "finished" || state.sessionStatus === "finalised";
 }
 
 export function formatLapTime(ms: number): string {

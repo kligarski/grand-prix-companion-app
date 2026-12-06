@@ -10,6 +10,11 @@ export type LiveSession = {
   t: number;
   liveT: number;
   delayMs: number;
+  /**
+   * Counts the snapshots received; changes when the server sends a whole new state (connect, delay change,
+   * replay jump or loop), so differences across it aren't live changes.
+   */
+  snapshot: number;
   state: SessionState;
   /** Latest car positions received. */
   positions: PositionFrame | null;
@@ -45,6 +50,7 @@ function reduce(live: LiveSession | null, message: ServerMessage): LiveSession |
         t: message.t,
         liveT: message.liveT,
         delayMs: message.delayMs,
+        snapshot: (live?.snapshot ?? 0) + 1,
         state: message.state,
         positions: null,
         previousBestSectorsMs: {},
