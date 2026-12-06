@@ -9,6 +9,7 @@ import { LiveTimingSheet } from "@/components/LiveTimingSheet";
 import { LiveTrackMap } from "@/components/LiveTrackMap";
 import { useAppeared } from "@/hooks/useAppeared";
 import { useScreenHeader } from "@/hooks/useScreenHeader";
+import { useKeepAlive } from "@/liveActivity/useKeepAlive";
 import { useRaceActivity } from "@/liveActivity/useRaceActivity";
 import { usePreferences } from "@/preferences/PreferencesProvider";
 
@@ -26,6 +27,7 @@ export default function Live() {
   const [mapOpen, setMapOpen] = useState(false);
   const appeared = useAppeared();
   const summary = session && live ? toRaceSummary(session, live, favouriteDriverCode) : null;
+  useKeepAlive();
   useRaceActivity(summary);
 
   useScreenHeader({
