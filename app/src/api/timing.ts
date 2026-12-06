@@ -47,14 +47,26 @@ function sectorDelta(ms: number, bestMs: number | null, previousBestMs: number |
   return reference === null ? undefined : formatDelta(ms - reference);
 }
 
-function toSectorSplits(driver: DriverState, previousBests: readonly (number | null)[]): SectorSplit[] {
-  const running = !driver.inPit && !isOut(driver);
-  const current = running ? [0, 1, 2].find((index) => driver.sectors[index]?.ms == null) : undefined;
+function toSectorSplits(
+  driver: DriverState,
+  previousBests: readonly (number | null)[],
+  sessionFinished: boolean,
+): SectorSplit[] {
+  // The sector after the last one with a time, S1 after S3. A sector keeps its time until the next
+  // lap's S1 time clears S2 and S3, so a car that crossed the line drives S1 with all three timed.
+  // Joined mid-lap, the sectors already driven have no time.
+  const lastTimed = driver.sectors.findLastIndex((sector, index) => index < 3 && sector?.ms != null);
+  // After the chequered flag, a car that has crossed the line has no next lap.
+  const finished = sessionFinished && lastTimed === 2;
+  const running = !driver.inPit && !isOut(driver) && !finished;
+  const current = running ? (lastTimed + 1) % 3 : undefined;
 
   return [0, 1, 2].map((index): SectorSplit => {
     const name = `S${index + 1}`;
+    // S1 in progress still has the last lap's time; S2 and S3 show the rest of that lap meanwhile.
+    if (index === current) return { label: `${name} —`, status: "inProgress" };
     const ms = driver.sectors[index]?.ms;
-    if (ms == null) return { label: `${name} —`, status: index === current ? "inProgress" : "none" };
+    if (ms == null) return { label: `${name} —`, status: "none" };
     const status = driver.sectors[index]?.status ?? "none";
     return {
       label: `${name} ${formatLapTime(ms)}`,
@@ -78,12 +90,15 @@ function toTimingStats(driver: DriverState): TimingStat[] {
 export function toTimingDetails(
   driver: DriverState,
   previousBests: readonly (number | null)[] = [],
+  sessionFinished = false,
 ): TimingDetailsData {
-  return { sectors: toSectorSplits(driver, previousBests), stats: toTimingStats(driver) };
+  return { sectors: toSectorSplits(driver, previousBests, sessionFinished), stats: toTimingStats(driver) };
 }
 
 /** The timing list: drivers with a position, in running order, with their interval and tyre. */
 export function toTimingEntries(session: SessionDetails | null, live: LiveSession | null): TimingEntry[] {
+  const sessionStatus = live?.state.sessionStatus;
+  const sessionFinished = sessionStatus === "finished" || sessionStatus === "finalised";
   return (session?.drivers ?? [])
     .flatMap((driver) => {
       const driverState = live?.state.drivers[driver.number];
@@ -100,7 +115,7 @@ export function toTimingEntries(session: SessionDetails | null, live: LiveSessio
           ? undefined
           : driverState.miniSectors.map((status) => MINI_SECTOR_STATUSES[status] ?? "none"),
         retired,
-        details: toTimingDetails(driverState, live?.previousBestSectorsMs[driver.number]),
+        details: toTimingDetails(driverState, live?.previousBestSectorsMs[driver.number], sessionFinished),
       };
     })
     .sort((a, b) => a.position - b.position);
