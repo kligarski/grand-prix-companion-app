@@ -8,6 +8,7 @@ import { toTimingEntries } from "@/api/timing";
 import { LiveTimingSheet } from "@/components/LiveTimingSheet";
 import { TextLinkButton } from "@/components/TextLinkButton";
 import { useScreenHeader } from "@/hooks/useScreenHeader";
+import { useKeepAlive } from "@/liveActivity/useKeepAlive";
 import { useRaceActivity } from "@/liveActivity/useRaceActivity";
 import { usePreferences } from "@/preferences/PreferencesProvider";
 import { spacing } from "@/theme";
@@ -24,6 +25,7 @@ export default function Live() {
   const { live } = useLive();
   const { favouriteDriverCode } = usePreferences();
   const summary = session && live ? toRaceSummary(session, live, favouriteDriverCode) : null;
+  useKeepAlive();
   useRaceActivity(summary);
 
   useScreenHeader({
