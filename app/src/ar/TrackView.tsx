@@ -31,6 +31,12 @@ const FIELD_OF_VIEW = 35;
 const FIT_RADIUS = (MODEL_SIZE / 2) * Math.SQRT2;
 /** A car glides to its new position over the time since the one before, but no longer than this. */
 const MAX_GLIDE_MS = 1000;
+/** Waiting longer than this for the GL thread means it hasn't finished the frame before yet. */
+const GL_BEHIND_MS = 4;
+/** However slow the GL thread, the view draws at least this often while something moves. */
+const MAX_FRAME_INTERVAL_MS = 250;
+/** How much sooner the next frame can come each time the GL thread was ready for it. */
+const INTERVAL_STEP_MS = 1;
 
 type Props = {
   shape: TrackShape;
@@ -57,7 +63,17 @@ type Props = {
 const NO_CARS: CarPin[] = [];
 
 /** The cars gliding from where they were to where the latest positions put them. Times in ms. */
-type Glide = { frame: number; start: number; duration: number; lastUpdate: number };
+type Glide = { start: number; duration: number; lastUpdate: number };
+
+/** When frames are drawn. Times in ms. */
+type Frames = {
+  /** The animation frame the next one is drawn in, or 0. */
+  request: number;
+  /** When the last one was drawn. */
+  last: number;
+  /** How long after the last one the next one can come: as often as the GL thread keeps up with. */
+  interval: number;
+};
 
 type Pin = { group: THREE.Group; from: THREE.Vector3; to: THREE.Vector3 };
 
@@ -117,8 +133,8 @@ function createWorld(gl: ExpoWebGLRenderingContext, shape: TrackShape): World {
 
   const renderer = new THREE.WebGLRenderer({
     canvas: canvasFor(gl),
+    // The context comes from expo-gl, so this doesn't change it; see `msaaSamples` on the view.
     context: gl,
-    antialias: true,
   });
   renderer.setPixelRatio(1);
 
@@ -169,10 +185,9 @@ function placeCamera(
   camera.updateProjectionMatrix();
 }
 
-/** Adds, moves and removes pins to match `cars`. Returns whether any pin has somewhere to glide to. */
+/** Adds, moves and removes pins to match `cars`; a moved pin glides from where it is now. */
 function updatePins({ scene, pins }: World, cars: CarPin[]) {
   const seen = new Set<string>();
-  let moving = false;
   for (const car of cars) {
     seen.add(car.number);
     const target = new THREE.Vector3(...(car.position satisfies Vector3));
@@ -188,7 +203,6 @@ function updatePins({ scene, pins }: World, cars: CarPin[]) {
     } else {
       pin.from.copy(pin.group.position);
       pin.to = target;
-      moving ||= !pin.from.equals(target);
     }
     const head = pin.group.children[1] as THREE.Mesh;
     head.material = headMaterial(car.colour);
@@ -199,7 +213,23 @@ function updatePins({ scene, pins }: World, cars: CarPin[]) {
     scene.remove(pin.group);
     pins.delete(number);
   }
-  return moving;
+}
+
+/**
+ * Waits for the GL thread to finish what it was sent, and returns how long the next frame should
+ * wait. JS hands frames to the GL thread without waiting for them, so a GL thread slower than the
+ * frames come (on the iOS simulator a full-screen frame takes it up to ~90 ms) would fall further
+ * and further behind; on iOS the view then shows no frame at all, and every call that reads from
+ * GL stalls JS until the whole backlog is drawn. So frames come no faster than it draws them.
+ */
+function nextInterval(gl: ExpoWebGLRenderingContext, interval: number) {
+  const start = performance.now();
+  // Any call that returns a value waits for the GL thread to catch up.
+  gl.getError();
+  const waited = performance.now() - start;
+  return waited > GL_BEHIND_MS
+    ? Math.min(MAX_FRAME_INTERVAL_MS, interval + waited)
+    : Math.max(0, interval - INTERVAL_STEP_MS);
 }
 
 function draw(world: World, background: string) {
@@ -227,19 +257,46 @@ export function TrackView({
   const world = useRef<World | null>(null);
   /** The latest context; the world is built in it once not paused. */
   const context = useRef<ExpoWebGLRenderingContext | null>(null);
-  const glide = useRef<Glide>({ frame: 0, start: 0, duration: 0, lastUpdate: 0 });
+  const glide = useRef<Glide>({ start: 0, duration: 0, lastUpdate: 0 });
+  const frames = useRef<Frames>({ request: 0, last: 0, interval: 0 });
   // The latest props, for the context callback, which comes after the render it was made in.
   const latest = useRef({ shape, cars, orbit, background, coveredTop, coveredBottom, paused });
   useLayoutEffect(() => {
     latest.current = { shape, cars, orbit, background, coveredTop, coveredBottom, paused };
   });
 
-  const redraw = () => {
+  /** `now` is the animation frame's time, from `performance.now()`. */
+  const drawFrame = (now: number) => {
+    const pacing = frames.current;
+    pacing.request = 0;
     const current = world.current;
     if (!current || latest.current.paused) return;
+    if (now - pacing.last < pacing.interval) {
+      requestFrame();
+      return;
+    }
+    pacing.interval = nextInterval(current.gl, pacing.interval);
+    pacing.last = now;
+
+    const { start, duration } = glide.current;
+    // The frame's time can be a little before the glide's start, which is set after the frame began.
+    const progress = duration > 0 ? Math.min(1, Math.max(0, (now - start) / duration)) : 1;
+    for (const pin of current.pins.values()) pin.group.position.lerpVectors(pin.from, pin.to, progress);
     const { orbit, coveredTop, coveredBottom } = latest.current;
     placeCamera(current, orbit, coveredTop, coveredBottom);
     draw(current, latest.current.background);
+    if (progress < 1) requestFrame();
+  };
+
+  /** Draws on the next animation frame, once however many times it's asked for before then. */
+  const requestFrame = () => {
+    if (frames.current.request) return;
+    frames.current.request = requestAnimationFrame(drawFrame);
+  };
+
+  const cancelFrame = () => {
+    cancelAnimationFrame(frames.current.request);
+    frames.current.request = 0;
   };
 
   // Called again with a new context when the view's surface comes back, e.g. after a screen on top
@@ -261,16 +318,16 @@ export function TrackView({
     }
     world.current = createWorld(gl, latest.current.shape);
     updatePins(world.current, latest.current.cars);
-    redraw();
+    requestFrame();
   };
 
   // Back from a pause, the cars jump to where they are now and the view draws again.
   useEffect(() => {
-    if (paused) return cancelAnimationFrame(glide.current.frame);
+    if (paused) return cancelFrame();
     if (!world.current) return build();
     updatePins(world.current, latest.current.cars);
-    for (const pin of world.current.pins.values()) pin.group.position.copy(pin.to);
-    redraw();
+    glide.current.duration = 0;
+    requestFrame();
     // Only a change of `paused` matters here; the rest is read from `latest`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paused]);
@@ -280,42 +337,45 @@ export function TrackView({
     if (!current) return;
     current.track.geometry.dispose();
     current.track.geometry = trackGeometry(shape);
-    redraw();
+    requestFrame();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shape]);
 
   useEffect(() => {
     const current = world.current;
     if (!current || paused) return;
     const state = glide.current;
-    const now = Date.now();
+    const now = performance.now();
     state.duration = Math.min(MAX_GLIDE_MS, now - state.lastUpdate);
     state.lastUpdate = now;
     state.start = now;
-    cancelAnimationFrame(state.frame);
-    if (!updatePins(current, cars)) return redraw();
-
-    const step = () => {
-      const progress = state.duration > 0 ? Math.min(1, (Date.now() - state.start) / state.duration) : 1;
-      for (const pin of current.pins.values()) pin.group.position.lerpVectors(pin.from, pin.to, progress);
-      redraw();
-      if (progress < 1) state.frame = requestAnimationFrame(step);
-    };
-    step();
+    updatePins(current, cars);
+    requestFrame();
     // A pause is handled above; its end mustn't restart the glide.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cars]);
 
-  useEffect(redraw, [orbit, background, coveredTop, coveredBottom]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(requestFrame, [orbit, background, coveredTop, coveredBottom]);
 
-  useEffect(() => {
-    const state = glide.current;
-    return () => {
-      cancelAnimationFrame(state.frame);
+  useEffect(
+    () => () => {
+      cancelFrame();
       world.current?.track.geometry.dispose();
       world.current?.renderer.dispose();
       world.current = null;
-    };
-  }, []);
+    },
+    [],
+  );
 
-  return <GLView style={style} onContextCreate={onContextCreate} onLayout={redraw} />;
+  return (
+    <GLView
+      style={style}
+      onContextCreate={onContextCreate}
+      onLayout={requestFrame}
+      // No antialiasing, as on Android, where expo-gl has none. On iOS it's 4× by default, which
+      // makes each frame several times as slow to draw.
+      msaaSamples={0}
+    />
+  );
 }
