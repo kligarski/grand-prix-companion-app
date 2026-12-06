@@ -23,7 +23,7 @@ export const qualifyingResults: DriverTableEntry[] = [
   { position: 12, code: "KOV", name: "Kovač", teamColor: teamColors.fjord, value: "+1.032" },
 ];
 
-export const raceTiming: DriverTableEntry[] = [
+export const raceTiming = [
   { position: 1, code: "VRN", teamColor: teamColors.aster, value: "LEADER", tyre: "MEDIUM" },
   { position: 2, code: "OKO", teamColor: teamColors.borealis, value: "+0.412", tyre: "HARD" },
   { position: 3, code: "LIN", teamColor: teamColors.cobalt, value: "+0.655", tyre: "HARD" },
@@ -33,7 +33,7 @@ export const raceTiming: DriverTableEntry[] = [
   { position: 7, code: "RUI", teamColor: teamColors.ember, value: "+0.932", tyre: "HARD" },
   { position: 8, code: "BEK", teamColor: teamColors.dune, value: "+2.118", tyre: "HARD" },
   { position: 12, code: "KOV", teamColor: teamColors.fjord, value: "+0.844", tyre: "MEDIUM" },
-];
+] satisfies DriverTableEntry[];
 
 const fullLap: TimingDetailsData = {
   sectors: [
