@@ -3,9 +3,9 @@ import { useEffect } from "react";
 import { Platform } from "react-native";
 
 /**
- * Keeps the app running in the background while the calling screen is mounted (iOS), so the live socket
- * stays connected. It does not keep the Live Activity current: iOS ignores activity updates from an app
- * that is only playing background audio.
+ * Keeps the app running in the background while the calling screen is mounted and `enabled` (iOS), so the
+ * live socket stays connected and race alerts still go out. It does not keep the Live Activity current:
+ * iOS ignores activity updates from an app that is only playing background audio.
  *
  * iOS suspends a backgrounded app unless it plays audio, so this loops a second of silence, mixed with
  * other apps' audio (the user's music keeps playing) and not shown in Now Playing.
@@ -13,9 +13,9 @@ import { Platform } from "react-native";
  * After an interruption iOS doesn't resume from (or unplugged headphones) it stays stopped until the
  * screen is opened again.
  */
-export function useKeepAlive() {
+export function useKeepAlive(enabled: boolean) {
   useEffect(() => {
-    if (Platform.OS !== "ios") return;
+    if (Platform.OS !== "ios" || !enabled) return;
     const player = createAudioPlayer(require("../../assets/audio/silence.wav"));
     player.loop = true;
     let cancelled = false;
@@ -33,5 +33,5 @@ export function useKeepAlive() {
       player.pause();
       player.release();
     };
-  }, []);
+  }, [enabled]);
 }
