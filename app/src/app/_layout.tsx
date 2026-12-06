@@ -9,8 +9,9 @@ import { ThemeProvider, useTheme } from "@/theme";
 import RaceActivity from "../../modules/race-activity";
 
 // End any race activity left over from an earlier run (killed, crashed, reloaded), including a finished
-// race's result: nothing updates it any more. This runs at startup rather than in the live screen because
-// release builds load that screen's code only when it is first opened.
+// race's result: nothing updates it any more. On Android that is the live update, whose service a JS
+// reload leaves running. This runs at startup rather than in the live screen because release builds load
+// that screen's code only when it is first opened.
 RaceActivity?.endAll();
 
 // A deep link opened on a cold start (e.g. `/results/10/qualifying`) lands on top of the dashboard,
