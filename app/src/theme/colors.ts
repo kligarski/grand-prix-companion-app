@@ -59,6 +59,7 @@ export type ColorTokens = {
   sheetShadow: string;
   /** Shadow under a card floating over a list (the pinned favourite driver) */
   floatingShadow: string;
+  scrim: string;
   /** Inputs, pill buttons, segmented control track */
   fill: string;
   /** Selected segment of a segmented control */
@@ -95,6 +96,7 @@ export const darkColors: ColorTokens = {
   sheet: "#15161B",
   sheetShadow: "#00000099",
   floatingShadow: "#00000099",
+  scrim: "#000000A6",
   fill: "#1D1D1F",
   fillSelected: "#57585D",
   separator: "#22252F",
@@ -125,6 +127,7 @@ export const lightColors: ColorTokens = {
   sheet: "#FFFFFF",
   sheetShadow: "#0000001F",
   floatingShadow: "#00000033",
+  scrim: "#00000066",
   fill: "#E6E6EB",
   fillSelected: "#FFFFFF",
   separator: "#E3E2E8",

@@ -1,6 +1,5 @@
 import { useIsFocused } from "expo-router";
-import { useEffect } from "react";
-import { BackHandler, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { useCarPins } from "@/ar/carPins";
@@ -8,9 +7,9 @@ import type { TrackShape } from "@/ar/trackShape";
 import { TrackView } from "@/ar/TrackView";
 import { useMapCamera } from "@/ar/useMapCamera";
 import { WithTrackShape } from "@/ar/WithTrackShape";
-import { ArButton } from "@/components/ArButton";
 import { COLLAPSED_SHEET_HEIGHT } from "@/components/LiveTimingSheet";
-import { spacing, useTheme } from "@/theme";
+import { useBackHandler } from "@/hooks/useBackHandler";
+import { useTheme } from "@/theme";
 
 type Props = {
   /** Whether the map has the whole screen, with the timing sheet out of the way. */
@@ -20,8 +19,8 @@ type Props = {
   ready: boolean;
 };
 
-/** The top of the view the model keeps clear of, for the AR button. It sits that much lower. */
-const COVERED_TOP = 0.08;
+/** The top of the view the model keeps clear of, for the widgets over it. It sits that much lower. */
+const COVERED_TOP = 0.19;
 
 function TrackMap({ shape, ready, open, onOpenChange }: Props & { shape: TrackShape }) {
   const { colors } = useTheme();
@@ -32,14 +31,7 @@ function TrackMap({ shape, ready, open, onOpenChange }: Props & { shape: TrackSh
   const camera = useMapCamera({ open, coveredBottom: COLLAPSED_SHEET_HEIGHT, onTap: toggle });
 
   // Back closes the map before it leaves the screen.
-  useEffect(() => {
-    if (!open) return;
-    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-      onOpenChange(false);
-      return true;
-    });
-    return () => subscription.remove();
-  }, [open, onOpenChange]);
+  useBackHandler(open, () => onOpenChange(false));
 
   return (
     // Invisible until `ready`, but there from the start: its GL context takes a while to arrive. Never
@@ -71,10 +63,6 @@ function TrackMap({ shape, ready, open, onOpenChange }: Props & { shape: TrackSh
           </View>
         </GestureDetector>
       </GestureHandlerRootView>
-      {/* Outside the gesture root, or the map's tap takes the touch before the button gets it. */}
-      <View style={styles.arButton}>
-        <ArButton />
-      </View>
     </View>
   );
 }
@@ -105,10 +93,5 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: `${COLLAPSED_SHEET_HEIGHT * 100}%`,
-  },
-  arButton: {
-    position: "absolute",
-    top: spacing.lg,
-    right: spacing.lg,
   },
 });
