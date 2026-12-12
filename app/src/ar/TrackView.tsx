@@ -1,6 +1,6 @@
 import { GLView, type ExpoWebGLRenderingContext } from "expo-gl";
 import { useEffect, useLayoutEffect, useRef } from "react";
-import type { StyleProp, ViewStyle } from "react-native";
+import { PixelRatio, type LayoutChangeEvent, type StyleProp, type ViewStyle } from "react-native";
 import * as THREE from "three";
 
 import { palette } from "@/theme";
@@ -76,6 +76,8 @@ type Frames = {
 };
 
 type Pin = { group: THREE.Group; from: THREE.Vector3; to: THREE.Vector3 };
+
+type Size = { width: number; height: number };
 
 type World = {
   gl: ExpoWebGLRenderingContext;
@@ -156,13 +158,12 @@ function createWorld(gl: ExpoWebGLRenderingContext, shape: TrackShape): World {
 }
 
 function placeCamera(
-  { camera, gl }: World,
+  { camera }: World,
+  { width, height }: Size,
   { azimuth, elevation, zoom }: Orbit,
   coveredTop: number,
   coveredBottom: number,
 ) {
-  const width = gl.drawingBufferWidth;
-  const height = gl.drawingBufferHeight;
   // The camera frames the uncovered part; the view shows that and, around it, the covered parts.
   const shownHeight = Math.max(1, height * (1 - coveredTop - coveredBottom));
   camera.aspect = width / shownHeight;
@@ -232,9 +233,9 @@ function nextInterval(gl: ExpoWebGLRenderingContext, interval: number) {
     : Math.max(0, interval - INTERVAL_STEP_MS);
 }
 
-function draw(world: World, background: string) {
+function draw(world: World, { width, height }: Size, background: string) {
   const { gl, renderer, scene, camera } = world;
-  renderer.setSize(gl.drawingBufferWidth, gl.drawingBufferHeight, false);
+  renderer.setSize(width, height, false);
   renderer.setClearColor(background, 1);
   renderer.render(scene, camera);
   gl.endFrameEXP();
@@ -257,6 +258,7 @@ export function TrackView({
   const world = useRef<World | null>(null);
   /** The latest context; the world is built in it once not paused. */
   const context = useRef<ExpoWebGLRenderingContext | null>(null);
+  const size = useRef<Size | null>(null);
   const glide = useRef<Glide>({ start: 0, duration: 0, lastUpdate: 0 });
   const frames = useRef<Frames>({ request: 0, last: 0, interval: 0 });
   // The latest props, for the context callback, which comes after the render it was made in.
@@ -270,7 +272,7 @@ export function TrackView({
     const pacing = frames.current;
     pacing.request = 0;
     const current = world.current;
-    if (!current || latest.current.paused) return;
+    if (!current || !size.current || latest.current.paused) return;
     if (now - pacing.last < pacing.interval) {
       requestFrame();
       return;
@@ -283,8 +285,8 @@ export function TrackView({
     const progress = duration > 0 ? Math.min(1, Math.max(0, (now - start) / duration)) : 1;
     for (const pin of current.pins.values()) pin.group.position.lerpVectors(pin.from, pin.to, progress);
     const { orbit, coveredTop, coveredBottom } = latest.current;
-    placeCamera(current, orbit, coveredTop, coveredBottom);
-    draw(current, latest.current.background);
+    placeCamera(current, size.current, orbit, coveredTop, coveredBottom);
+    draw(current, size.current, latest.current.background);
     if (progress < 1) requestFrame();
   };
 
@@ -292,6 +294,14 @@ export function TrackView({
   const requestFrame = () => {
     if (frames.current.request) return;
     frames.current.request = requestAnimationFrame(drawFrame);
+  };
+
+  const onLayout = ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
+    size.current = {
+      width: PixelRatio.getPixelSizeForLayoutSize(layout.width),
+      height: PixelRatio.getPixelSizeForLayoutSize(layout.height),
+    };
+    requestFrame();
   };
 
   const cancelFrame = () => {
@@ -372,7 +382,7 @@ export function TrackView({
     <GLView
       style={style}
       onContextCreate={onContextCreate}
-      onLayout={requestFrame}
+      onLayout={onLayout}
       // No antialiasing, as on Android, where expo-gl has none. On iOS it's 4× by default, which
       // makes each frame several times as slow to draw.
       msaaSamples={0}
