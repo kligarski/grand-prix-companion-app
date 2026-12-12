@@ -8,12 +8,14 @@ import { toTimingEntries } from "@/api/timing";
 import { toTrackSectors } from "@/api/trackSectors";
 import { useTrackShape } from "@/ar/useTrackShape";
 import { ArButton } from "@/components/ArButton";
+import { BroadcastSyncSheet } from "@/components/BroadcastSyncSheet";
+import { LapCard } from "@/components/LapCard";
 import { LiveTimingSheet } from "@/components/LiveTimingSheet";
 import { LiveTrackMap } from "@/components/LiveTrackMap";
 import { RaceControlCard } from "@/components/RaceControlCard";
 import { RaceControlSheet } from "@/components/RaceControlSheet";
 import { useAppeared } from "@/hooks/useAppeared";
-import { useScreenHeader } from "@/hooks/useScreenHeader";
+import { useLiveHeader } from "@/hooks/useLiveHeader";
 import { usePreferences } from "@/preferences/PreferencesProvider";
 import { spacing } from "@/theme";
 
@@ -31,14 +33,18 @@ export default function Live() {
   const { favouriteDriverCode } = usePreferences();
   const [mapOpen, setMapOpen] = useState(false);
   const [raceControlOpen, setRaceControlOpen] = useState(false);
+  const [syncOpen, setSyncOpen] = useState(false);
   const appeared = useAppeared();
   const messages = live?.state.raceControl;
   const track = circuit && toTrackSectors(circuit);
+  const delay = live ? Math.round(live.delayMs / 1000) : 0;
   const raceControl = messages && session ? toRaceControlEntries(messages, session.raceStartT, track) : null;
 
-  useScreenHeader({
-    title: session?.meeting ?? "",
-    subtitle: live && session ? `${session.name} · Lap ${live.state.lap}/${live.state.totalLaps}` : undefined,
+  useLiveHeader({
+    title: session?.meeting.replace("Grand Prix", "GP") ?? "",
+    subtitle: live && session ? `${session.name} · ${delay > 0 ? `${delay} s behind live` : "Live"}` : undefined,
+    delay,
+    onSync: () => setSyncOpen(true),
   });
 
   return (
@@ -50,7 +56,14 @@ export default function Live() {
           <LiveTrackMap ready={appeared} open={mapOpen} onOpenChange={setMapOpen} />
         </View>
         <View style={styles.widgets}>
-          {raceControl ? <RaceControlCard latest={raceControl[0]} onPress={() => setRaceControlOpen(true)} /> : null}
+          {live && raceControl ? (
+            <View style={styles.row}>
+              <View style={styles.raceControl}>
+                <RaceControlCard latest={raceControl[0]} onPress={() => setRaceControlOpen(true)} />
+              </View>
+              <LapCard lap={live.state.lap} totalLaps={live.state.totalLaps} />
+            </View>
+          ) : null}
           {circuit && appeared ? (
             <View style={styles.arButton}>
               <ArButton />
@@ -70,6 +83,7 @@ export default function Live() {
           lap={live?.state.lap ?? 0}
           totalLaps={live?.state.totalLaps ?? 0}
         />
+        <BroadcastSyncSheet open={syncOpen} onClose={() => setSyncOpen(false)} />
       </SafeAreaView>
     </SafeAreaProvider>
   );
@@ -86,6 +100,13 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.md,
     pointerEvents: "box-none",
+  },
+  row: {
+    flexDirection: "row",
+    gap: spacing.sm,
+  },
+  raceControl: {
+    flex: 1,
   },
   arButton: {
     alignSelf: "flex-end",

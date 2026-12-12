@@ -14,25 +14,27 @@ const CLOSED = 0;
 const OPEN = 1;
 
 const INSET = Platform.OS === "ios" ? spacing.sm : 0;
-const DETENTS: ModalDetent[] = [0, { value: "92%", insets: { left: INSET, right: INSET, bottom: INSET } }];
+const INSETS = { left: INSET, right: INSET, bottom: INSET };
 
 type Props = {
   open: boolean;
   onClose: () => void;
   title: string;
   subtitle?: string;
+  height?: "92%" | "content";
   children: ReactNode;
 };
 
-export function ModalSheet({ open, onClose, title, subtitle, children }: Props) {
+export function ModalSheet({ open, onClose, title, subtitle, height = "92%", children }: Props) {
   const styles = useStyles();
   const { colors } = useTheme();
   const focused = useIsFocused();
+  const detents: ModalDetent[] = [0, { value: height, insets: INSETS }];
   useBackHandler(open, onClose);
 
   return (
     <ModalBottomSheet
-      detents={DETENTS}
+      detents={detents}
       index={open && focused ? OPEN : CLOSED}
       onIndexChange={(index) => {
         if (index === CLOSED) onClose();
