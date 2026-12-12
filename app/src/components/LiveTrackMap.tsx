@@ -1,4 +1,5 @@
 import { useIsFocused } from "expo-router";
+import type { ComponentProps } from "react";
 import { StyleSheet, View } from "react-native";
 import { GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 
@@ -17,14 +18,18 @@ type Props = {
   onOpenChange: (open: boolean) => void;
   /** Whether to show the map; until then it only gets ready, out of sight. */
   ready: boolean;
+  covered: boolean;
 };
 
 /** The top of the view the model keeps clear of, for the widgets over it. It sits that much lower. */
 const COVERED_TOP = 0.19;
 
-function TrackMap({ shape, ready, open, onOpenChange }: Props & { shape: TrackShape }) {
+function LiveTrackView(props: Omit<ComponentProps<typeof TrackView>, "cars">) {
+  return <TrackView {...props} cars={useCarPins(props.shape)} />;
+}
+
+function TrackMap({ shape, ready, covered, open, onOpenChange }: Props & { shape: TrackShape }) {
   const { colors } = useTheme();
-  const cars = useCarPins(shape);
   // Under another screen (AR) the map is out of sight, so it pauses: see `TrackView`'s `paused`.
   const focused = useIsFocused();
   const toggle = () => onOpenChange(!open);
@@ -50,10 +55,9 @@ function TrackMap({ shape, ready, open, onOpenChange }: Props & { shape: TrackSh
             accessibilityState={{ expanded: open }}
             onAccessibilityTap={toggle}
           >
-            <TrackView
+            <LiveTrackView
               shape={shape}
-              cars={cars}
-              paused={!focused}
+              paused={!focused || covered}
               orbit={camera.orbit}
               coveredTop={COVERED_TOP}
               coveredBottom={camera.coveredBottom}

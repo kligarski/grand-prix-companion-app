@@ -46,6 +46,7 @@ export function useMapCamera({
 }) {
   const [camera, setCamera] = useState<Camera>({ orbit: DEFAULT_ORBIT, coveredBottom });
   const frame = useRef(0);
+  const moved = useRef(false);
   // Where the camera is now, for the glide to start from.
   const current = useRef(camera);
   useLayoutEffect(() => {
@@ -53,6 +54,8 @@ export function useMapCamera({
   });
 
   useEffect(() => {
+    if (!open && !moved.current) return;
+    moved.current = true;
     const from = { ...current.current, orbit: { ...current.current.orbit } };
     from.orbit.azimuth = nearTurn(from.orbit.azimuth);
     const to: Camera = open

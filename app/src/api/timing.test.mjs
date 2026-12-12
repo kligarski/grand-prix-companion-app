@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { toTimingDetails } from "./timing.ts";
+import { toTimingDetails, toTimingEntries } from "./timing.ts";
 
 const driver = (sectorsMs, overrides = {}) => ({
   inPit: false,
@@ -48,5 +48,41 @@ describe("toTimingDetails sectors", () => {
     ]);
     // Still on its last lap after the flag.
     assert.deepEqual(statuses(driver([30_000, null, null]), true), ["noImprovement", "inProgress", "none"]);
+  });
+});
+
+describe("toTimingEntries", () => {
+  const session = {
+    drivers: [
+      { number: "1", code: "NOR", lastName: "Norris", teamColour: "F47600" },
+      { number: "81", code: "PIA", lastName: "Piastri", teamColour: "F47600" },
+    ],
+  };
+  const inRace = (position) => driver([null, null, null], { position, interval: null, tyre: null, miniSectors: [] });
+  const live = (drivers, sessionStatus = "started") => ({
+    state: { sessionStatus, drivers },
+    previousBestSectorsMs: {},
+  });
+
+  it("lists the drivers in running order", () => {
+    const entries = toTimingEntries(session, live({ 1: inRace(2), 81: inRace(1) }));
+    assert.deepEqual(
+      entries.map(({ position, code }) => [position, code]),
+      [
+        [1, "PIA"],
+        [2, "NOR"],
+      ],
+    );
+  });
+
+  it("keeps the entry of a driver until something in it changes", () => {
+    const drivers = { 1: inRace(1), 81: inRace(2) };
+    const [norris, piastri] = toTimingEntries(session, live(drivers));
+    const updated = { ...drivers, 81: { ...drivers[81], interval: { ms: 1200, laps: 0 } } };
+    const [sameNorris, newPiastri] = toTimingEntries(session, live(updated));
+    assert.equal(sameNorris, norris);
+    assert.notEqual(newPiastri, piastri);
+    assert.equal(newPiastri.value, "+1.200");
+    assert.notEqual(toTimingEntries(session, live(updated, "finished"))[0], norris);
   });
 });

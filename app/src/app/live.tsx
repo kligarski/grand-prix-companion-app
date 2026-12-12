@@ -32,6 +32,7 @@ export default function Live() {
   const { circuit } = useTrackShape(session?.circuitId);
   const { favouriteDriverCode } = usePreferences();
   const [mapOpen, setMapOpen] = useState(false);
+  const [mapCovered, setMapCovered] = useState(false);
   const [raceControlOpen, setRaceControlOpen] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
   const appeared = useAppeared();
@@ -53,7 +54,7 @@ export default function Live() {
         {/* The map and the timing rows are slow to render the first time, so they come once the screen
             is in: see `useAppeared`. Until then the sheet shows grey rows and the map gets ready unseen. */}
         <View style={styles.map}>
-          <LiveTrackMap ready={appeared} open={mapOpen} onOpenChange={setMapOpen} />
+          <LiveTrackMap ready={appeared} covered={mapCovered} open={mapOpen} onOpenChange={setMapOpen} />
         </View>
         <View style={styles.widgets}>
           {live && raceControl ? (
@@ -77,6 +78,7 @@ export default function Live() {
           favouriteCode={favouriteDriverCode ?? undefined}
           hidden={mapOpen}
           placeholder={!appeared}
+          onCoverChange={setMapCovered}
         />
         <RaceControlSheet
           open={raceControlOpen}

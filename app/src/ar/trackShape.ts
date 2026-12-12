@@ -26,7 +26,7 @@ export function nearestIndex(points: readonly (Point | Vector3)[], x: number, y:
   let nearest = 0;
   let nearestDistance = Infinity;
   points.forEach((point, i) => {
-    const distance = Math.hypot(point[0] - x, point[1] - y);
+    const distance = (point[0] - x) ** 2 + (point[1] - y) ** 2;
     if (distance < nearestDistance) {
       nearest = i;
       nearestDistance = distance;
