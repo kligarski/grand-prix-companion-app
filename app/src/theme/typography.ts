@@ -36,6 +36,7 @@ const display = (fontSize: number, weight: DisplayWeight, lineHeight: number): T
 });
 
 export const typography = {
+  splash: { ...display(56, "700", 64), textTransform: "uppercase" },
   /** Screen titles: "RACE WEEKEND", "PICK YOUR DRIVER" */
   largeTitle: { ...display(40, "700", 44), textTransform: "uppercase" },
   /** Card titles: "RESULTS", "TIMING", "HARBOUR GP" */
