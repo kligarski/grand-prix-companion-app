@@ -1,0 +1,1 @@
+../../modules/race-activity/ios/RaceActivityAttributes.swift

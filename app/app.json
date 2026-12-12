@@ -10,7 +10,10 @@
     "platforms": ["ios", "android"],
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "com.gpcompanion"
+      "bundleIdentifier": "com.gpcompanion",
+      "infoPlist": {
+        "NSSupportsLiveActivities": true
+      }
     },
     "android": {
       "package": "com.gpcompanion",
@@ -78,7 +81,8 @@
             "cameraUsagePermission": "Allow $(PRODUCT_NAME) to use the camera to show the track in the room"
           }
         }
-      ]
+      ],
+      "@bacons/apple-targets"
     ],
     "experiments": {
       "typedRoutes": true,
