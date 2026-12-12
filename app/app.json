@@ -10,7 +10,11 @@
     "platforms": ["ios", "android"],
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "com.gpcompanion"
+      "bundleIdentifier": "com.gpcompanion",
+      "infoPlist": {
+        "NSSupportsLiveActivities": true,
+        "UIBackgroundModes": ["audio"]
+      }
     },
     "android": {
       "package": "com.gpcompanion",
@@ -77,6 +81,14 @@
           "ios": {
             "cameraUsagePermission": "Allow $(PRODUCT_NAME) to use the camera to show the track in the room"
           }
+        }
+      ],
+      "@bacons/apple-targets",
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false,
+          "icon": "./assets/images/notification-icon.png"
         }
       ]
     ],
