@@ -1,0 +1,118 @@
+import ScheduleIcon from "@expo/material-symbols/schedule.xml";
+import { Host } from "@expo/ui";
+import { Icon, OutlinedButton, Shape, Spacer, Text } from "@expo/ui/jetpack-compose";
+import { padding as composePadding, width } from "@expo/ui/jetpack-compose/modifiers";
+import { Button, Label } from "@expo/ui/swift-ui";
+import { buttonStyle, contentShape, font, frame, padding, shapes } from "@expo/ui/swift-ui/modifiers";
+import { useNavigation, type ExperimentalStackNavigationProp } from "expo-router";
+import { useLayoutEffect } from "react";
+import { Platform, StyleSheet, View } from "react-native";
+
+import { AppText } from "@/components/ui";
+import { fonts, radii, spacing, typography, useTheme } from "@/theme";
+
+const ICON_SIZE = 18;
+const TITLE_MAX_WIDTH = 176;
+const BAR_BUTTON_HEIGHT = 44;
+const BUTTON_PADDING = { start: spacing.md, end: spacing.md };
+const BUTTON_CORNERS = { topStart: radii.md, topEnd: radii.md, bottomStart: radii.md, bottomEnd: radii.md };
+
+type Options = {
+  title: string;
+  subtitle: string | undefined;
+  delay: number;
+  onSync: () => void;
+};
+
+function Title({ title, subtitle }: Pick<Options, "title" | "subtitle">) {
+  return (
+    <View style={styles.title}>
+      <AppText variant="headline" numberOfLines={1} accessibilityRole="header">
+        {title}
+      </AppText>
+      <AppText variant="footnote" color="textSecondary" numberOfLines={1}>
+        {subtitle}
+      </AppText>
+    </View>
+  );
+}
+
+function SyncButton({ delay, onSync }: Pick<Options, "delay" | "onSync">) {
+  const { scheme, colors } = useTheme();
+  const label = delay > 0 ? `+${delay} s` : "Sync";
+
+  return (
+    <Host matchContents colorScheme={scheme}>
+      {Platform.OS === "ios" ? (
+        <Button onPress={onSync} modifiers={[buttonStyle("plain")]}>
+          <Label
+            title={label}
+            systemImage="clock"
+            modifiers={[
+              font({ size: typography.body.fontSize, weight: "semibold" }),
+              padding({ horizontal: spacing.md }),
+              frame({ height: BAR_BUTTON_HEIGHT }),
+              contentShape(shapes.rectangle()),
+            ]}
+          />
+        </Button>
+      ) : (
+        <OutlinedButton
+          onClick={onSync}
+          colors={{ contentColor: colors.text }}
+          contentPadding={BUTTON_PADDING}
+          shape={Shape.RoundedCorner({ cornerRadii: BUTTON_CORNERS })}
+          modifiers={[composePadding(0, 0, spacing.lg, 0)]}
+        >
+          <Icon source={ScheduleIcon} size={ICON_SIZE} />
+          <Spacer modifiers={[width(spacing.sm)]} />
+          <Text>{label}</Text>
+        </OutlinedButton>
+      )}
+    </Host>
+  );
+}
+
+export function useLiveHeader({ title, subtitle, delay, onSync }: Options) {
+  const navigation = useNavigation<ExperimentalStackNavigationProp<ReactNavigation.RootParamList>>();
+  const { colors } = useTheme();
+
+  useLayoutEffect(() => {
+    const name = title.toUpperCase();
+    const syncButton = () => <SyncButton delay={delay} onSync={onSync} />;
+
+    navigation.setOptions({
+      unstable_headerConfig: {
+        ios: {
+          leadingItems: [
+            {
+              id: "title",
+              type: "item",
+              hidesSharedBackground: true,
+              render: () => <Title title={name} subtitle={subtitle} />,
+            },
+          ],
+          trailingItems: [{ id: "sync", type: "item", render: syncButton }],
+        },
+        ...(Platform.OS === "android" && { title: name, subtitle }),
+        android: {
+          type: "small",
+          backgroundColor: colors.background,
+          scrolledBackgroundColor: colors.background,
+          titleFontFamily: fonts.display,
+          titleFontWeight: "700",
+          titleFontSize: typography.title.fontSize,
+          subtitleColor: colors.textSecondary,
+          subtitleFontWeight: "400",
+          trailingSubview: { render: syncButton },
+        },
+      },
+    });
+  }, [navigation, title, subtitle, delay, onSync, colors]);
+}
+
+const styles = StyleSheet.create({
+  title: {
+    maxWidth: TITLE_MAX_WIDTH,
+  },
+});
