@@ -22,6 +22,19 @@ const TRACK_WIDTH = 0.02;
 /** What the model is built from. A circuit without heights (an older server) comes out flat. */
 export type TrackSource = Pick<Circuit, "outline" | "rotation"> & { heights?: number[] };
 
+export function nearestIndex(points: readonly (Point | Vector3)[], x: number, y: number): number {
+  let nearest = 0;
+  let nearestDistance = Infinity;
+  points.forEach((point, i) => {
+    const distance = Math.hypot(point[0] - x, point[1] - y);
+    if (distance < nearestDistance) {
+      nearest = i;
+      nearestDistance = distance;
+    }
+  });
+  return nearest;
+}
+
 export function buildTrackShape(circuit: TrackSource): TrackShape {
   const { outline } = circuit;
   if (outline.length < 3) throw new Error("The circuit's outline is too short to draw");
@@ -106,16 +119,7 @@ export function buildTrackShape(circuit: TrackSource): TrackShape {
 
   const place = (point: Point): Vector3 => {
     const [x, y] = onTable(point);
-    let nearest = 0;
-    let nearestDistance = Infinity;
-    centres.forEach((centre, i) => {
-      const distance = Math.hypot(centre[0] - x, centre[1] - y);
-      if (distance < nearestDistance) {
-        nearest = i;
-        nearestDistance = distance;
-      }
-    });
-    return [x, y, centres[nearest]![2]];
+    return [x, y, centres[nearestIndex(centres, x, y)]![2]];
   };
 
   return { vertices, normals, triangleIndices, place };

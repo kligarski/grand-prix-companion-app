@@ -8,9 +8,8 @@ import type { TrackShape } from "@/ar/trackShape";
 import { TrackView } from "@/ar/TrackView";
 import { useMapCamera } from "@/ar/useMapCamera";
 import { WithTrackShape } from "@/ar/WithTrackShape";
-import { ArButton } from "@/components/ArButton";
 import { COLLAPSED_SHEET_HEIGHT } from "@/components/LiveTimingSheet";
-import { spacing, useTheme } from "@/theme";
+import { useTheme } from "@/theme";
 
 type Props = {
   /** Whether the map has the whole screen, with the timing sheet out of the way. */
@@ -20,8 +19,8 @@ type Props = {
   ready: boolean;
 };
 
-/** The top of the view the model keeps clear of, for the AR button. It sits that much lower. */
-const COVERED_TOP = 0.08;
+/** The top of the view the model keeps clear of, for the widgets over it. It sits that much lower. */
+const COVERED_TOP = 0.19;
 
 function TrackMap({ shape, ready, open, onOpenChange }: Props & { shape: TrackShape }) {
   const { colors } = useTheme();
@@ -71,10 +70,6 @@ function TrackMap({ shape, ready, open, onOpenChange }: Props & { shape: TrackSh
           </View>
         </GestureDetector>
       </GestureHandlerRootView>
-      {/* Outside the gesture root, or the map's tap takes the touch before the button gets it. */}
-      <View style={styles.arButton}>
-        <ArButton />
-      </View>
     </View>
   );
 }
@@ -105,10 +100,5 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: `${COLLAPSED_SHEET_HEIGHT * 100}%`,
-  },
-  arButton: {
-    position: "absolute",
-    top: spacing.lg,
-    right: spacing.lg,
   },
 });

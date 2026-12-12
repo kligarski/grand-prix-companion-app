@@ -3,12 +3,19 @@ import { StyleSheet, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 import { useLive, useSessionData } from "@/api/LiveSessionProvider";
+import { toRaceControlEntries } from "@/api/raceControl";
 import { toTimingEntries } from "@/api/timing";
+import { toTrackSectors } from "@/api/trackSectors";
+import { useTrackShape } from "@/ar/useTrackShape";
+import { ArButton } from "@/components/ArButton";
 import { LiveTimingSheet } from "@/components/LiveTimingSheet";
 import { LiveTrackMap } from "@/components/LiveTrackMap";
+import { RaceControlCard } from "@/components/RaceControlCard";
+import { RaceControlSheet } from "@/components/RaceControlSheet";
 import { useAppeared } from "@/hooks/useAppeared";
 import { useScreenHeader } from "@/hooks/useScreenHeader";
 import { usePreferences } from "@/preferences/PreferencesProvider";
+import { spacing } from "@/theme";
 
 // On iOS the screen's content runs under the native header, so the expanded sheet would slide under
 // the navigation bar. The app's root safe area only covers the status bar; a provider inside the
@@ -20,9 +27,14 @@ const TOP_EDGES = ["top"] as const;
 export default function Live() {
   const { session } = useSessionData();
   const { live } = useLive();
+  const { circuit } = useTrackShape(session?.circuitId);
   const { favouriteDriverCode } = usePreferences();
   const [mapOpen, setMapOpen] = useState(false);
+  const [raceControlOpen, setRaceControlOpen] = useState(false);
   const appeared = useAppeared();
+  const messages = live?.state.raceControl;
+  const track = circuit && toTrackSectors(circuit);
+  const raceControl = messages && session ? toRaceControlEntries(messages, session.raceStartT, track) : null;
 
   useScreenHeader({
     title: session?.meeting ?? "",
@@ -37,11 +49,26 @@ export default function Live() {
         <View style={styles.map}>
           <LiveTrackMap ready={appeared} open={mapOpen} onOpenChange={setMapOpen} />
         </View>
+        <View style={styles.widgets}>
+          {raceControl ? <RaceControlCard latest={raceControl[0]} onPress={() => setRaceControlOpen(true)} /> : null}
+          {circuit && appeared ? (
+            <View style={styles.arButton}>
+              <ArButton />
+            </View>
+          ) : null}
+        </View>
         <LiveTimingSheet
           entries={toTimingEntries(session, live)}
           favouriteCode={favouriteDriverCode ?? undefined}
           hidden={mapOpen}
           placeholder={!appeared}
+        />
+        <RaceControlSheet
+          open={raceControlOpen}
+          onClose={() => setRaceControlOpen(false)}
+          entries={raceControl}
+          lap={live?.state.lap ?? 0}
+          totalLaps={live?.state.totalLaps ?? 0}
         />
       </SafeAreaView>
     </SafeAreaProvider>
@@ -54,5 +81,13 @@ const styles = StyleSheet.create({
   },
   map: {
     ...StyleSheet.absoluteFill,
+  },
+  widgets: {
+    padding: spacing.lg,
+    gap: spacing.md,
+    pointerEvents: "box-none",
+  },
+  arButton: {
+    alignSelf: "flex-end",
   },
 });

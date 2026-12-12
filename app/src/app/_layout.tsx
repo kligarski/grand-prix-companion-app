@@ -1,3 +1,4 @@
+import { BottomSheetProvider } from "@swmansion/react-native-bottom-sheet";
 import { ExperimentalStack as Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import type { ReactNode } from "react";
@@ -67,7 +68,9 @@ export default function RootLayout() {
       <ThemedRoot>
         <LiveSessionProvider>
           <ThemedStatusBar />
-          <RootStack />
+          <BottomSheetProvider>
+            <RootStack />
+          </BottomSheetProvider>
         </LiveSessionProvider>
       </ThemedRoot>
     </PreferencesProvider>
