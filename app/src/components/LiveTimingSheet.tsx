@@ -32,7 +32,7 @@ import { SafeAreaView, type Edges } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
 import type { TimingEntry } from "@/api/timing";
-import { DriverTable, PinnedDriverRow, SectionHeader, TimingDetails } from "@/components/ui";
+import { DriverTable, PinnedDriverRow, SectionHeader, SheetGrabber, TimingDetails } from "@/components/ui";
 import { createThemedStyles, radii, spacing } from "@/theme";
 
 // Collapsed leaves the top of the screen for widgets and the track map; expanded fills the screen.
@@ -64,7 +64,6 @@ const FAVOURITE_TRANSITION = SharedTransition.duration(350)
 
 const PILL_FADE = { duration: 200 };
 
-const GRABBER = { width: 36, height: 5 };
 /** Grey rows the size of the real ones, until those render: enough to fill the collapsed sheet. */
 const PLACEHOLDER_ROWS = Array.from({ length: 10 }, (_, index) => index);
 const ROW_HEIGHT = 40;
@@ -231,9 +230,7 @@ export function LiveTimingSheet({ entries, favouriteCode, hidden = false, placeh
         accessibilityState={{ expanded }}
         style={styles.toggle}
       >
-        <View style={styles.grabberArea}>
-          <View style={styles.grabber} />
-        </View>
+        <SheetGrabber />
         <SectionHeader title="Timing" subtitle="Interval to car ahead" />
       </Pressable>
       <View onLayout={measureList} style={styles.listArea}>
@@ -326,17 +323,6 @@ const useStyles = createThemedStyles(({ colors }) => ({
   toggle: {
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.md,
-  },
-  grabberArea: {
-    alignItems: "center",
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.md,
-  },
-  grabber: {
-    width: GRABBER.width,
-    height: GRABBER.height,
-    borderRadius: radii.pill,
-    backgroundColor: colors.border,
   },
   listArea: {
     flex: 1,
