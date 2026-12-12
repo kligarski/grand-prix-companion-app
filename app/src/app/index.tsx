@@ -3,7 +3,7 @@ import { Host, Switch } from "@expo/ui";
 import { Icon as ComposeIcon, IconButton } from "@expo/ui/jetpack-compose";
 import { router, useNavigation, type ExperimentalStackNavigationProp } from "expo-router";
 import { useLayoutEffect, useRef, useState, type ComponentRef } from "react";
-import { Button, ScrollView, StyleSheet, View } from "react-native";
+import { Button, Switch as NativeSwitch, Platform, ScrollView, StyleSheet, View } from "react-native";
 
 import { useSessionData } from "@/api/LiveSessionProvider";
 import type { SeasonSession } from "@/api/protocol";
@@ -51,13 +51,24 @@ export default function Dashboard() {
       params: { round: String(round), session: RESULT_KEYS[session] },
     });
 
-  const SpoilersSwitch = (
-    <View style={styles.spoilers}>
-      <Host matchContents colorScheme={scheme}>
-        <Switch label="Spoilers" value={showSpoilers} onValueChange={setShowSpoilers} />
-      </Host>
-    </View>
-  );
+  // iOS: a UIKit switch, not the SwiftUI one. A SwiftUI toggle in a header item is drawn with its knob at
+  // the other end while the dashboard comes back into view (until the back transition ends), and UIKit's
+  // switch isn't. The label is hidden from VoiceOver, which reads the switch by its accessibility label.
+  const SpoilersSwitch =
+    Platform.OS === "ios" ? (
+      <View style={[styles.spoilers, styles.spoilersIos]}>
+        <AppText variant="body" accessibilityElementsHidden>
+          Spoilers
+        </AppText>
+        <NativeSwitch accessibilityLabel="Spoilers" value={showSpoilers} onValueChange={setShowSpoilers} />
+      </View>
+    ) : (
+      <View style={styles.spoilers}>
+        <Host matchContents colorScheme={scheme}>
+          <Switch label="Spoilers" value={showSpoilers} onValueChange={setShowSpoilers} />
+        </Host>
+      </View>
+    );
 
   const SettingsButton = (
     <Host matchContents colorScheme={scheme}>
@@ -152,6 +163,11 @@ export default function Dashboard() {
 const styles = StyleSheet.create({
   spoilers: {
     paddingHorizontal: spacing.md,
+  },
+  spoilersIos: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
   },
   content: {
     padding: spacing.lg,
