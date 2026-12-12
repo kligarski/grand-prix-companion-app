@@ -7,19 +7,11 @@ import { router } from "expo-router";
 import { Platform, View } from "react-native";
 
 import { useLive, useSessionData } from "@/api/LiveSessionProvider";
-import type { SessionStatus, TrackStatus } from "@/api/protocol";
+import type { SessionStatus } from "@/api/protocol";
+import { TRACK_STATUS_LABELS } from "@/api/timing";
 import { AppText, Card, LiveBadge } from "@/components/ui";
 import { usePreferences } from "@/preferences/PreferencesProvider";
 import { palette, useTheme } from "@/theme";
-
-const TRACK_STATUS: Record<TrackStatus, string | null> = {
-  green: null,
-  yellow: "Yellow flag",
-  sc: "Safety car",
-  vsc: "Virtual safety car",
-  vscEnding: "Virtual safety car ending",
-  red: "Red flag",
-};
 
 /** The badge at the top of the live card: red only while the session runs. */
 function LiveCardBadge({ sessionStatus }: { sessionStatus: SessionStatus | undefined }) {
@@ -77,7 +69,7 @@ export function LiveCard() {
     ? [
         session.name,
         `Lap ${live.state.lap} of ${live.state.totalLaps}`,
-        showSpoilers ? TRACK_STATUS[live.state.trackStatus] : null,
+        showSpoilers ? TRACK_STATUS_LABELS[live.state.trackStatus] : null,
       ]
         .filter(Boolean)
         .join(" · ")
@@ -94,7 +86,8 @@ export function LiveCard() {
           </AppText>
         ) : null}
       </View>
-      <Host matchContents={{ vertical: true }} colorScheme={scheme}>
+      {/* iOS: the full-width SwiftUI button would keep out of the header's safe area and stop at its edge. */}
+      <Host matchContents={{ vertical: true }} colorScheme={scheme} ignoreSafeArea="all">
         {Platform.OS === "ios" ? (
           <SwiftUIButton
             onPress={openLiveTiming}
