@@ -25,7 +25,8 @@ function RootStack() {
     <Stack screenOptions={{ contentStyle: { backgroundColor: colors.background } }}>
       <Stack.Protected guard={onboardingDone} redirectTo="/onboarding">
         <Stack.Screen name="index" options={{ title: "", headerShown }} />
-        <Stack.Screen name="live" options={{ title: "", headerShown }} />
+        {/* One live screen at most, however many times its button is tapped before it opens. */}
+        <Stack.Screen name="live" dangerouslySingular options={{ title: "", headerShown }} />
         <Stack.Screen name="ar" options={{ title: "Track in AR", headerShown }} />
         <Stack.Screen name="settings" options={{ title: "Settings", headerShown }} />
         <Stack.Screen name="favourite-driver" options={{ title: "Favourite driver", headerShown }} />
