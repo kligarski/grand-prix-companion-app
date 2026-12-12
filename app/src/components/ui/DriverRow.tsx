@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Pressable, View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import { Pressable, View, type LayoutChangeEvent } from "react-native";
+import Animated, { useAnimatedStyle, type SharedTransition } from "react-native-reanimated";
 
 import { createThemedStyles, radii, spacing } from "@/theme";
 
@@ -24,9 +24,13 @@ type Props = {
   retired?: boolean;
   favouriteLabel?: string;
   onPress?: () => void;
+  onLayout?: (event: LayoutChangeEvent) => void;
   expanded?: boolean;
   /** Expanded details shown under the row (timing sector breakdown). */
   renderDetails?: () => ReactNode;
+  onDetailsHeightChange?: (delta: number) => void;
+  sharedTransitionTag?: string;
+  sharedTransitionStyle?: SharedTransition;
 };
 
 export function DriverRow({
@@ -40,8 +44,12 @@ export function DriverRow({
   retired = false,
   favouriteLabel = "your driver",
   onPress,
+  onLayout,
   expanded,
   renderDetails,
+  onDetailsHeightChange,
+  sharedTransitionTag,
+  sharedTransitionStyle,
 }: Props) {
   const styles = useStyles();
   const secondaryColor = isFavourite ? "onHighlightSecondary" : "textSecondary";
@@ -78,28 +86,45 @@ export function DriverRow({
         </View>
       </View>
       {renderDetails ? (
-        <Collapsible state={collapsible} render={() => <View style={styles.details}>{renderDetails()}</View>} />
+        <Collapsible
+          state={collapsible}
+          render={() => <View style={styles.details}>{renderDetails()}</View>}
+          onHeightChange={onDetailsHeightChange}
+        />
       ) : null}
     </>
   );
 
-  if (!onPress) {
-    return (
-      <View accessible style={containerStyle}>
-        {content}
-      </View>
-    );
-  }
+  const shared = sharedTransitionTag !== undefined;
+  const rowLayout = shared ? undefined : onLayout;
 
-  return (
+  const row = onPress ? (
     <Pressable
       onPress={onPress}
+      onLayout={rowLayout}
       accessibilityRole="button"
       accessibilityState={expanded === undefined ? undefined : { expanded }}
       style={({ pressed }) => [containerStyle, pressed && styles.pressed]}
     >
       {content}
     </Pressable>
+  ) : (
+    <View accessible onLayout={rowLayout} style={containerStyle}>
+      {content}
+    </View>
+  );
+
+  if (!shared) return row;
+
+  return (
+    <Animated.View
+      sharedTransitionTag={sharedTransitionTag}
+      sharedTransitionStyle={sharedTransitionStyle}
+      onLayout={onLayout}
+      style={containerStyle}
+    >
+      {row}
+    </Animated.View>
   );
 }
 

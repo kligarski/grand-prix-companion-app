@@ -18,18 +18,20 @@ const SIZE = 26;
 
 type Props = {
   compound: TyreCompound;
+  highlighted?: boolean;
 };
 
-export function TyreBadge({ compound }: Props) {
+export function TyreBadge({ compound, highlighted = false }: Props) {
   const styles = useStyles();
+  const onHighlight = highlighted && compound === "HARD";
 
   return (
     <View
       accessible
       accessibilityLabel={`${compound.toLowerCase()} tyre`}
-      style={[styles.badge, styles[`${compound}_ring`]]}
+      style={[styles.badge, styles[`${compound}_ring`], onHighlight && styles.highlightRing]}
     >
-      <AppText variant="badge" style={styles[`${compound}_text`]}>
+      <AppText variant="badge" style={[styles[`${compound}_text`], onHighlight && styles.highlightText]}>
         {LETTERS[compound]}
       </AppText>
     </View>
@@ -64,5 +66,7 @@ const useStyles = createThemedStyles(({ colors }) => {
     INTERMEDIATE_text: { color: tints.INTERMEDIATE },
     WET_ring: { borderColor: tints.WET },
     WET_text: { color: tints.WET },
+    highlightRing: { borderColor: colors.onHighlight },
+    highlightText: { color: colors.onHighlight },
   };
 });

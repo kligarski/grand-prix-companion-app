@@ -10,7 +10,7 @@ import type {
 import type { DriverState, Gap, MiniSector, SessionDetails } from "./protocol";
 import type { LiveSession } from "./useLiveSession";
 
-export type TimingEntry = DriverTableEntry & { details: TimingDetailsData };
+export type TimingEntry = DriverTableEntry & { tyreLaps?: number; details: TimingDetailsData };
 
 const MINI_SECTOR_STATUSES: Record<MiniSector, MiniSectorStatus> = {
   0: "none",
@@ -93,9 +93,11 @@ export function toTimingEntries(session: SessionDetails | null, live: LiveSessio
       return {
         position: driverState.position,
         code: driver.code,
+        name: driver.lastName,
         teamColor: `#${driver.teamColour}`,
         value: retired ? "DNF" : formatInterval(driverState.interval, driverState.position),
         tyre: !retired && compound && compound !== "UNKNOWN" ? (compound as TyreCompound) : undefined,
+        tyreLaps: retired ? undefined : driverState.tyre?.ageLaps,
         miniSectors: retired
           ? undefined
           : driverState.miniSectors.map((status) => MINI_SECTOR_STATUSES[status] ?? "none"),

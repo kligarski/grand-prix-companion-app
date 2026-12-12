@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, type LayoutRectangle } from "react-native";
+import type { SharedTransition } from "react-native-reanimated";
 
 import { spacing } from "@/theme";
 
@@ -26,7 +27,11 @@ type Props<T extends DriverTableEntry> = {
   showNames?: boolean;
   expandedCode?: string;
   onEntryPress?: (entry: T) => void;
+  onEntryLayout?: (entry: T, layout: LayoutRectangle) => void;
   renderDetails?: (entry: T) => ReactNode;
+  favouriteTransitionTag?: string;
+  favouriteTransition?: SharedTransition;
+  onFavouriteDetailsHeightChange?: (delta: number) => void;
 };
 
 export function DriverTable<T extends DriverTableEntry>({
@@ -36,7 +41,11 @@ export function DriverTable<T extends DriverTableEntry>({
   showNames = false,
   expandedCode,
   onEntryPress,
+  onEntryLayout,
   renderDetails,
+  favouriteTransitionTag,
+  favouriteTransition,
+  onFavouriteDetailsHeightChange,
 }: Props<T>) {
   const visible = topWithFavourite(entries, limit, (entry) => entry.code === favouriteCode);
 
@@ -44,6 +53,7 @@ export function DriverTable<T extends DriverTableEntry>({
     <View style={styles.table}>
       {visible.map((entry) => {
         const expanded = entry.code === expandedCode;
+        const isFavourite = entry.code === favouriteCode;
         return (
           <DriverRow
             key={entry.code}
@@ -54,15 +64,19 @@ export function DriverTable<T extends DriverTableEntry>({
             value={entry.value}
             trailing={
               <>
-                {entry.tyre ? <TyreBadge compound={entry.tyre} /> : null}
+                {entry.tyre ? <TyreBadge compound={entry.tyre} highlighted={isFavourite} /> : null}
                 {entry.miniSectors ? <MiniSectorStrip sectors={entry.miniSectors} /> : null}
               </>
             }
-            isFavourite={entry.code === favouriteCode}
+            isFavourite={isFavourite}
             retired={entry.retired}
             onPress={onEntryPress ? () => onEntryPress(entry) : undefined}
+            onLayout={onEntryLayout ? (event) => onEntryLayout(entry, event.nativeEvent.layout) : undefined}
             expanded={renderDetails ? expanded : undefined}
             renderDetails={renderDetails ? () => renderDetails(entry) : undefined}
+            onDetailsHeightChange={isFavourite ? onFavouriteDetailsHeightChange : undefined}
+            sharedTransitionTag={isFavourite ? favouriteTransitionTag : undefined}
+            sharedTransitionStyle={isFavourite ? favouriteTransition : undefined}
           />
         );
       })}

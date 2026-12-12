@@ -1,24 +1,65 @@
-import { BottomSheet, type Detent } from "@swmansion/react-native-bottom-sheet";
-import { useRef, useState, type ComponentRef } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  BottomSheet,
+  type Detent,
+  type PositionChangeEventData,
+  type ScrollCoordination,
+} from "@swmansion/react-native-bottom-sheet";
+import { useEffect, useRef, useState } from "react";
+import {
+  Pressable,
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+  type LayoutRectangle,
+  type NativeSyntheticEvent,
+} from "react-native";
+import Animated, {
+  Easing,
+  SharedTransition,
+  SharedTransitionBoundary,
+  scrollTo,
+  useAnimatedReaction,
+  useAnimatedRef,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useDerivedValue,
+  useEvent,
+  useSharedValue,
+} from "react-native-reanimated";
+import { SafeAreaView, type Edges } from "react-native-safe-area-context";
+import { scheduleOnRN } from "react-native-worklets";
 
 import type { TimingEntry } from "@/api/timing";
-import { DriverTable, SectionHeader, TimingDetails } from "@/components/ui";
+import { DriverTable, PinnedDriverRow, SectionHeader, TimingDetails } from "@/components/ui";
 import { createThemedStyles, radii, spacing } from "@/theme";
 
 // Collapsed leaves the top of the screen for widgets and the track map; expanded fills the screen.
 // No closed detent: timing is always visible. No `'content'` detent and no `lazy` either (a known
 // iOS crash with that pair).
-const DETENTS: Detent[] = ["45%", "100%"];
+const DETENTS: Detent[] = ["55%", "100%"];
 const COLLAPSED = 0;
 const EXPANDED = 1;
+
+const SCROLL_COORDINATION: ScrollCoordination = { expand: "none", collapse: "initial" };
 
 // The list's end sits at the bottom of the screen when expanded, so its last row needs the home
 // indicator's (iOS) or the navigation bar's (Android edge to edge) height below it.
 const BOTTOM_EDGES = ["bottom"] as const;
+const FOOTER_EDGES: Edges = { bottom: "maximum" };
+
+const NO_FRAME = { y: 0, height: 0 };
+
+const FAVOURITE_TAG = "favourite-driver";
+const FAVOURITE_TRANSITION = SharedTransition.duration(350)
+  .easing(Easing.out(Easing.cubic))
+  .fadeContent({
+    fadeOut: { end: 0.4 },
+    fadeIn: { duration: 150 },
+  });
 
 const GRABBER = { width: 36, height: 5 };
+
+type PinnedEdge = "top" | "bottom";
 
 type Props = {
   entries: readonly TimingEntry[];
@@ -27,15 +68,121 @@ type Props = {
 
 /**
  * The live timing list in an inline bottom sheet. Drag it or tap the grabber to expand or collapse.
- * When expanded, the list scrolls; a drag up on the list expands the sheet first, and a drag down
- * that starts at the top of the list collapses it.
+ * The list scrolls at both heights; a drag down that starts at the top of the expanded list collapses it.
  */
 export function LiveTimingSheet({ entries, favouriteCode }: Props) {
   const styles = useStyles();
   const [index, setIndex] = useState(COLLAPSED);
   const [expandedCode, setExpandedCode] = useState<string>();
-  const listRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [pinned, setPinned] = useState(false);
+  const listRef = useAnimatedRef<Animated.ScrollView>();
+  const rowFrames = useRef(new Map<string, LayoutRectangle>());
+  const contentHeight = useRef(0);
   const expanded = index === EXPANDED;
+  const favourite = entries.find((entry) => entry.code === favouriteCode);
+  const hasFavourite = favourite !== undefined;
+
+  const sheetPosition = useSharedValue(0);
+  const list = useSharedValue(NO_FRAME);
+  const tableY = useSharedValue(0);
+  const favouriteRow = useSharedValue(NO_FRAME);
+  const footerHeight = useSharedValue(0);
+  const scrollY = useSharedValue(0);
+  const pinnedEdge = useSharedValue<PinnedEdge | undefined>(undefined);
+  const decelerating = useSharedValue(false);
+
+  const trackPosition = useEvent<NativeSyntheticEvent<PositionChangeEventData>>(
+    (event) => {
+      "worklet";
+      sheetPosition.value = event.position;
+    },
+    ["onPositionChange"],
+  );
+
+  const collapseFavourite = () => setExpandedCode((current) => (current === favouriteCode ? undefined : current));
+
+  const trackScroll = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      scrollY.value = event.contentOffset.y;
+    },
+    onMomentumBegin: () => {
+      decelerating.value = true;
+    },
+    onMomentumEnd: () => {
+      decelerating.value = false;
+      if (pinnedEdge.value === "top") scheduleOnRN(collapseFavourite);
+    },
+  });
+
+  const keepListStill = (delta: number) => {
+    "worklet";
+    if (delta < 0 && pinnedEdge.value === "top") scrollTo(listRef, 0, scrollY.value + delta, false);
+  };
+
+  const offscreen = useDerivedValue(() => Math.max(0, list.value.y + list.value.height - sheetPosition.value));
+
+  const pinTo = (edge: PinnedEdge | undefined, collapse: boolean) => {
+    setPinned(edge !== undefined);
+    if (collapse) collapseFavourite();
+  };
+
+  useAnimatedReaction(
+    (): PinnedEdge | undefined => {
+      const { y, height } = favouriteRow.value;
+      if (height === 0) return undefined;
+      const visibleHeight = Math.min(list.value.height, sheetPosition.value - list.value.y);
+      const top = tableY.value + y - scrollY.value;
+      if (top >= visibleHeight) return "bottom";
+      if (top + height <= 0) return "top";
+      return undefined;
+    },
+    (edge, previous) => {
+      if (edge === previous) return;
+      pinnedEdge.value = edge;
+      scheduleOnRN(pinTo, edge, edge === "bottom" || (edge === "top" && !decelerating.value));
+    },
+  );
+
+  useEffect(() => {
+    favouriteRow.set((favouriteCode && rowFrames.current.get(favouriteCode)) || NO_FRAME);
+  }, [favouriteCode, favouriteRow]);
+
+  useEffect(() => {
+    if (!hasFavourite) footerHeight.set(0);
+  }, [hasFavourite, footerHeight]);
+
+  const listEndSpace = useAnimatedStyle(() => ({ height: offscreen.value + footerHeight.value }));
+  const footerPlacement = useAnimatedStyle(() => ({ transform: [{ translateY: -offscreen.value }] }));
+
+  const measureList = (event: LayoutChangeEvent) => {
+    const { y, height } = event.nativeEvent.layout;
+    list.set({ y, height });
+  };
+
+  const measureTable = (event: LayoutChangeEvent) => {
+    tableY.set(event.nativeEvent.layout.y);
+  };
+
+  const measureRow = (entry: TimingEntry, layout: LayoutRectangle) => {
+    rowFrames.current.set(entry.code, layout);
+    if (entry.code === favouriteCode) favouriteRow.set({ y: layout.y, height: layout.height });
+  };
+
+  const measureFooter = (event: LayoutChangeEvent) => {
+    footerHeight.set(event.nativeEvent.layout.height);
+  };
+
+  const showFavourite = () => {
+    if (!favourite) return;
+    const row = favouriteRow.get();
+    const collapsing = expandedCode === undefined ? undefined : rowFrames.current.get(expandedCode);
+    const shift =
+      collapsing && expandedCode !== favourite.code && collapsing.y < row.y ? collapsing.height - row.height : 0;
+    setExpandedCode(favourite.code);
+    const top = tableY.get() + row.y - shift - spacing.sm;
+    const end = contentHeight.current - list.get().height;
+    listRef.current?.scrollTo({ y: Math.max(0, Math.min(top, end)) });
+  };
 
   // Collapsing goes back to the top of the order, so the collapsed sheet shows the leaders rather than
   // wherever the expanded list was scrolled to.
@@ -52,6 +199,9 @@ export function LiveTimingSheet({ entries, favouriteCode }: Props) {
       detents={DETENTS}
       index={index}
       onIndexChange={changeIndex}
+      scrollCoordination={SCROLL_COORDINATION}
+      wrapNativeView={Animated.createAnimatedComponent}
+      onPositionChange={trackPosition}
       animateIn={false}
       surface={<View style={styles.surface} />}
       surfaceStyle={styles.surfaceShape}
@@ -70,17 +220,66 @@ export function LiveTimingSheet({ entries, favouriteCode }: Props) {
         </View>
         <SectionHeader title="Timing" subtitle="Interval to car ahead" />
       </Pressable>
-      <ScrollView ref={listRef} style={styles.list} contentContainerStyle={styles.listContent}>
-        <SafeAreaView edges={BOTTOM_EDGES}>
-          <DriverTable
-            entries={entries}
-            favouriteCode={favouriteCode}
-            expandedCode={expandedCode}
-            onEntryPress={toggleEntry}
-            renderDetails={(entry) => <TimingDetails {...entry.details} highlighted={entry.code === favouriteCode} />}
-          />
-        </SafeAreaView>
-      </ScrollView>
+      <View onLayout={measureList} style={styles.listArea}>
+        <Animated.ScrollView
+          ref={listRef}
+          onScroll={trackScroll}
+          onContentSizeChange={(_, height) => {
+            contentHeight.current = height;
+          }}
+          scrollEventThrottle={16}
+          contentContainerStyle={styles.listContent}
+        >
+          <SafeAreaView edges={BOTTOM_EDGES} onLayout={measureTable}>
+            <SharedTransitionBoundary isActive={!pinned}>
+              <DriverTable
+                entries={entries}
+                favouriteCode={favouriteCode}
+                expandedCode={expandedCode}
+                onEntryPress={toggleEntry}
+                onEntryLayout={measureRow}
+                renderDetails={(entry) => (
+                  <TimingDetails {...entry.details} highlighted={entry.code === favouriteCode} />
+                )}
+                favouriteTransitionTag={FAVOURITE_TAG}
+                favouriteTransition={FAVOURITE_TRANSITION}
+                onFavouriteDetailsHeightChange={keepListStill}
+              />
+            </SharedTransitionBoundary>
+          </SafeAreaView>
+          <Animated.View style={listEndSpace} />
+        </Animated.ScrollView>
+        {favourite ? (
+          <Animated.View
+            accessibilityElementsHidden={!pinned}
+            importantForAccessibility={pinned ? "auto" : "no-hide-descendants"}
+            style={[styles.footer, footerPlacement, !pinned && styles.footerHidden]}
+          >
+            <SafeAreaView edges={FOOTER_EDGES} style={styles.footerInset}>
+              <SharedTransitionBoundary isActive={pinned}>
+                <Animated.View
+                  sharedTransitionTag={FAVOURITE_TAG}
+                  sharedTransitionStyle={FAVOURITE_TRANSITION}
+                  style={[styles.pill, !pinned && styles.pillHidden]}
+                >
+                  <PinnedDriverRow
+                    position={favourite.position}
+                    code={favourite.code}
+                    name={favourite.name}
+                    teamColor={favourite.teamColor}
+                    value={favourite.value}
+                    tyre={favourite.tyre}
+                    tyreLaps={favourite.tyreLaps}
+                    retired={favourite.retired}
+                    onPress={showFavourite}
+                    onLayout={measureFooter}
+                  />
+                </Animated.View>
+              </SharedTransitionBoundary>
+            </SafeAreaView>
+          </Animated.View>
+        ) : null}
+      </View>
     </BottomSheet>
   );
 }
@@ -115,8 +314,34 @@ const useStyles = createThemedStyles(({ colors }) => ({
     borderRadius: radii.pill,
     backgroundColor: colors.border,
   },
-  list: {
+  listArea: {
     flex: 1,
+    overflow: "hidden",
+  },
+  footer: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: spacing.sm,
+    pointerEvents: "box-none",
+  },
+  footerHidden: {
+    pointerEvents: "none",
+  },
+  footerInset: {
+    paddingBottom: spacing.sm,
+    pointerEvents: "box-none",
+  },
+  pill: {
+    borderRadius: radii.lg,
+    borderCurve: "continuous",
+    overflow: "hidden",
+    backgroundColor: colors.highlight,
+    boxShadow: `0 4px 16px ${colors.floatingShadow}`,
+  },
+  pillHidden: {
+    opacity: 0,
   },
   listContent: {
     paddingHorizontal: spacing.lg,

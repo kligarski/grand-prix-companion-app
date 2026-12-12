@@ -55,6 +55,8 @@ export type ColorTokens = {
   sheet: string;
   /** Shadow cast by a bottom sheet onto the screen behind it */
   sheetShadow: string;
+  /** Shadow under a card floating over a list (the pinned favourite driver) */
+  floatingShadow: string;
   /** Inputs, pill buttons, segmented control track */
   fill: string;
   /** Selected segment of a segmented control */
@@ -90,6 +92,7 @@ export const darkColors: ColorTokens = {
   tile: "#1A1D26",
   sheet: "#15161B",
   sheetShadow: "#00000099",
+  floatingShadow: "#00000099",
   fill: "#1D1D1F",
   fillSelected: "#57585D",
   separator: "#22252F",
@@ -119,6 +122,7 @@ export const lightColors: ColorTokens = {
   tile: "#FFFFFF",
   sheet: "#FFFFFF",
   sheetShadow: "#0000001F",
+  floatingShadow: "#00000033",
   fill: "#E6E6EB",
   fillSelected: "#FFFFFF",
   separator: "#E3E2E8",
