@@ -11,6 +11,7 @@ import { useAppeared } from "@/hooks/useAppeared";
 import { useScreenHeader } from "@/hooks/useScreenHeader";
 import { useKeepAlive } from "@/liveActivity/useKeepAlive";
 import { useRaceActivity } from "@/liveActivity/useRaceActivity";
+import { useRaceAlerts } from "@/liveActivity/useRaceAlerts";
 import { usePreferences } from "@/preferences/PreferencesProvider";
 
 // On iOS the screen's content runs under the native header, so the expanded sheet would slide under
@@ -23,12 +24,18 @@ const TOP_EDGES = ["top"] as const;
 export default function Live() {
   const { session } = useSessionData();
   const { live } = useLive();
-  const { favouriteDriverCode } = usePreferences();
+  const { favouriteDriverCode, liveActivity, alerts } = usePreferences();
   const [mapOpen, setMapOpen] = useState(false);
   const appeared = useAppeared();
   const summary = session && live ? toRaceSummary(session, live, favouriteDriverCode) : null;
-  useKeepAlive();
-  useRaceActivity(summary);
+  const anyAlertOn = Object.values(alerts).some(Boolean);
+  // useKeepAlive keeps the iOS app running for background alerts; on Android the live update's foreground
+  // service does. useRaceAlerts also asks for the notification permission the live update needs.
+  // It runs for the Live Activity too: the socket stays connected, so the card is current the moment the
+  // user returns.
+  useKeepAlive(liveActivity || anyAlertOn);
+  useRaceActivity(summary, liveActivity);
+  useRaceAlerts(session, live, favouriteDriverCode, alerts);
 
   useScreenHeader({
     title: session?.meeting ?? "",
