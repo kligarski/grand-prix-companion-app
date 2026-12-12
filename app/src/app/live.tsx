@@ -4,6 +4,7 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 import { useLive, useSessionData } from "@/api/LiveSessionProvider";
 import { toRaceControlEntries } from "@/api/raceControl";
+import { toRaceSummary } from "@/api/raceSummary";
 import { toTimingEntries } from "@/api/timing";
 import { toTrackSectors } from "@/api/trackSectors";
 import { useTrackShape } from "@/ar/useTrackShape";
@@ -16,6 +17,9 @@ import { RaceControlCard } from "@/components/RaceControlCard";
 import { RaceControlSheet } from "@/components/RaceControlSheet";
 import { useAppeared } from "@/hooks/useAppeared";
 import { useLiveHeader } from "@/hooks/useLiveHeader";
+import { useKeepAlive } from "@/liveActivity/useKeepAlive";
+import { useRaceActivity } from "@/liveActivity/useRaceActivity";
+import { useRaceAlerts } from "@/liveActivity/useRaceAlerts";
 import { usePreferences } from "@/preferences/PreferencesProvider";
 import { spacing } from "@/theme";
 
@@ -30,7 +34,7 @@ export default function Live() {
   const { session } = useSessionData();
   const { live } = useLive();
   const { circuit } = useTrackShape(session?.circuitId);
-  const { favouriteDriverCode } = usePreferences();
+  const { favouriteDriverCode, liveActivity, alerts } = usePreferences();
   const [mapOpen, setMapOpen] = useState(false);
   const [mapCovered, setMapCovered] = useState(false);
   const [raceControlOpen, setRaceControlOpen] = useState(false);
@@ -40,6 +44,15 @@ export default function Live() {
   const track = circuit && toTrackSectors(circuit);
   const delay = live ? Math.round(live.delayMs / 1000) : 0;
   const raceControl = messages && session ? toRaceControlEntries(messages, session.raceStartT, track) : null;
+  const summary = session && live ? toRaceSummary(session, live, favouriteDriverCode) : null;
+  const anyAlertOn = Object.values(alerts).some(Boolean);
+  // useKeepAlive keeps the iOS app running for background alerts; on Android the live update's foreground
+  // service does. useRaceAlerts also asks for the notification permission the live update needs.
+  // It runs for the Live Activity too: the socket stays connected, so the card is current the moment the
+  // user returns.
+  useKeepAlive(liveActivity || anyAlertOn);
+  useRaceActivity(summary, liveActivity);
+  useRaceAlerts(session, live, favouriteDriverCode, alerts);
 
   useLiveHeader({
     title: session?.meeting.replace("Grand Prix", "GP") ?? "",

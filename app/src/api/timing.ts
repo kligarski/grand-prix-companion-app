@@ -7,11 +7,18 @@ import type {
   TyreCompound,
 } from "@/components/ui";
 
-import type { Driver, DriverState, Gap, MiniSector, SessionDetails, TrackStatus } from "./protocol";
+import type { Driver, DriverState, Gap, MiniSector, SessionDetails, SessionState, TrackStatus } from "./protocol";
 import type { LiveSession } from "./useLiveSession";
 
-export type TimingEntry = DriverTableEntry & { tyreLaps?: number; details: TimingDetailsData };
+/** A timing-list row: unlike DriverTableEntry, always a numeric position and an interval (or "DNF") in value. */
+export type TimingEntry = DriverTableEntry & {
+  position: number;
+  value: string;
+  tyreLaps?: number;
+  details: TimingDetailsData;
+};
 
+/** What to call each track status; null while green. */
 export const TRACK_STATUS_LABELS: Record<TrackStatus, string | null> = {
   green: null,
   yellow: "Yellow flag",
@@ -37,8 +44,14 @@ export function formatInterval(gap: Gap, position: number): string {
   return gap.ms === null ? "–" : `+${(gap.ms / 1000).toFixed(3)}`;
 }
 
-function isOut(driver: DriverState): boolean {
+/** Retired, or stopped on track. */
+export function isOut(driver: DriverState): boolean {
   return driver.retired || driver.stopped;
+}
+
+/** Past the chequered flag. */
+export function isOver(state: SessionState): boolean {
+  return state.sessionStatus === "finished" || state.sessionStatus === "finalised";
 }
 
 export function formatLapTime(ms: number): string {
@@ -141,5 +154,5 @@ export function toTimingEntries(session: SessionDetails | null, live: LiveSessio
       const previousBests = live?.previousBestSectorsMs[driver.number];
       return toTimingEntry(driverState, driverState.position, driver, previousBests, finished);
     })
-    .sort((a, b) => Number(a.position) - Number(b.position));
+    .sort((a, b) => a.position - b.position);
 }
