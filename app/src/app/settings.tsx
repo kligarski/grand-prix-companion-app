@@ -15,11 +15,15 @@ import {
   font,
   foregroundStyle,
   pickerStyle,
+  scrollDisabled,
+  useScrollGeometryChange,
   shapes,
   tag,
 } from "@expo/ui/swift-ui/modifiers";
 import { router } from "expo-router";
-import { Platform, StyleSheet } from "react-native";
+import { useState, type ReactNode } from "react";
+import { Platform, ScrollView, StyleSheet, useWindowDimensions } from "react-native";
+import { ScrollViewMarker } from "react-native-screens";
 
 import { useSessionData } from "@/api/LiveSessionProvider";
 import { useScreenHeader } from "@/hooks/useScreenHeader";
@@ -34,6 +38,16 @@ const APPEARANCES: readonly { value: ThemePreference; label: string }[] = [
 
 const SPOILERS_FOOTER =
   "When off, results and standings stay blurred until you tap them, and the live card hides flags.";
+
+const LIVE_ACTIVITY_LABEL = Platform.OS === "ios" ? "Live Activity" : "Live update";
+
+const LIVE_ACTIVITY_FOOTER =
+  Platform.OS === "ios"
+    ? "Shows the race on the Lock Screen and in the Dynamic Island while the live screen is open. It updates while you're in the app and catches up when you come back."
+    : "Shows the race in an ongoing notification and the status bar while the live screen is open. It also keeps alerts coming while the app is in the background.";
+
+const ALERTS_FOOTER =
+  "Sent while the live screen is open and the app is in the background. Favourite driver: their position at the end of each lap, pit stops and retirement.";
 
 type FavouriteDriver = { name: string; team: string | null };
 
@@ -111,22 +125,23 @@ function favouriteListItem(driver: FavouriteDriver | null) {
   );
 }
 
-const SPOILERS_LABEL = "Show results and standings";
-
 /**
- * Android: the Spoilers switch as a Material list item, so the whole rounded row toggles it and the
- * ripple fills the row. The section clips a `ListItem` child to the row shape before adding our
- * modifiers; a labelled universal `Switch` would be nested inside the row's padding instead, with its
- * own rectangular ripple. The trailing switch only shows the state (no `onCheckedChange`), so TalkBack
- * reads the row as one switch. A plain function for the same reason as `favouriteListItem`.
+ * A labelled switch row: the universal `Switch` on iOS, a Material `ListItem` on Android.
+ *
+ * On Android the whole rounded row toggles it and the ripple fills the row: the section clips a `ListItem`
+ * child to the row shape before adding our modifiers, while a labelled universal `Switch` would sit inside
+ * the row's padding with its own rectangular ripple. The trailing switch only shows the state (no
+ * `onCheckedChange`), so TalkBack reads the row as one switch. A plain function for the same reason as
+ * `favouriteListItem`.
  */
-function spoilersListItem(value: boolean, onValueChange: (value: boolean) => void) {
+function switchRow(label: string, value: boolean, onValueChange: (value: boolean) => void) {
+  if (Platform.OS === "ios") return <Switch label={label} value={value} onValueChange={onValueChange} />;
   return (
     <ListItem
       trailing={<ComposeSwitch value={value} />}
       modifiers={[toggleable(value, () => onValueChange(!value), { role: "switch" })]}
     >
-      {SPOILERS_LABEL}
+      {label}
     </ListItem>
   );
 }
@@ -196,6 +211,49 @@ function Footer({ children }: { children: string }) {
   );
 }
 
+/** iOS 18 reports a scroll view's content size, which sizes the form to fit its rows. */
+const MEASURES_FORM = Platform.OS === "ios" && Number.parseInt(String(Platform.Version), 10) >= 18;
+
+/**
+ * Holds the settings sections: a SwiftUI `Form` on iOS, a Material grouped list on Android.
+ *
+ * On iOS 18+ a React Native scroll view scrolls the form, so the large title collapses: the stack follows
+ * only a scroll view marked with `ScrollViewMarker`, and the form's own list is buried in the SwiftUI host.
+ * The form doesn't scroll itself and its host takes the height of its rows, which SwiftUI reports
+ * (until the first report, the window's height). The host ignores the safe area, which the scroll view already
+ * insets. Earlier iOS versions keep the form scrolling under a title that stays large.
+ */
+function FormContainer({ children }: { children: ReactNode }) {
+  const { scheme } = useTheme();
+  const themedStyles = useStyles();
+  const { height: windowHeight } = useWindowDimensions();
+  const [formHeight, setFormHeight] = useState<number | null>(null);
+  const measure = useScrollGeometryChange(
+    MEASURES_FORM ? (geometry) => setFormHeight(geometry.contentHeight) : undefined,
+  );
+
+  if (!measure) {
+    return (
+      <Host style={styles.fill} colorScheme={scheme}>
+        <FieldGroup style={Platform.OS === "android" ? themedStyles.fieldGroupAndroid : undefined}>
+          {children}
+        </FieldGroup>
+      </Host>
+    );
+  }
+
+  return (
+    <ScrollViewMarker style={styles.fill}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic">
+        {/* The height comes from the measured rows, so it can't be a stylesheet entry. */}
+        <Host style={{ height: formHeight ?? windowHeight }} ignoreSafeArea="all" colorScheme={scheme}>
+          <FieldGroup modifiers={[scrollDisabled(), measure]}>{children}</FieldGroup>
+        </Host>
+      </ScrollView>
+    </ScrollViewMarker>
+  );
+}
+
 /**
  * A native grouped list: SwiftUI `Form` on iOS, Material grouped list on Android. Every row edits a
  * stored preference, so changes apply everywhere at once and survive a relaunch.
@@ -204,40 +262,46 @@ export default function Settings() {
   // iOS only: the Material large app bar collapses through nested scrolling, which the Compose list
   // inside the RN host doesn't pass on, so a tall list would scroll under a stuck expanded header.
   useScreenHeader({ title: "Settings", large: Platform.OS === "ios" });
-  const { scheme } = useTheme();
-  const themedStyles = useStyles();
-  const { showSpoilers, setShowSpoilers } = usePreferences();
+  const { showSpoilers, setShowSpoilers, liveActivity, setLiveActivity, alerts, setAlert } = usePreferences();
   const favourite = useFavouriteDriver();
 
   return (
-    <Host style={styles.fill} colorScheme={scheme}>
-      <FieldGroup style={Platform.OS === "android" ? themedStyles.fieldGroupAndroid : undefined}>
-        <FieldGroup.Section title="Favourite driver">
-          {Platform.OS === "ios" ? <FavouriteRowIos driver={favourite} /> : favouriteListItem(favourite)}
-        </FieldGroup.Section>
-        <FieldGroup.Section title="Spoilers">
-          {Platform.OS === "ios" ? (
-            <Switch label={SPOILERS_LABEL} value={showSpoilers} onValueChange={setShowSpoilers} />
-          ) : (
-            spoilersListItem(showSpoilers, setShowSpoilers)
-          )}
-          <FieldGroup.SectionFooter>
-            <Footer>{SPOILERS_FOOTER}</Footer>
-          </FieldGroup.SectionFooter>
-        </FieldGroup.Section>
-        <FieldGroup.Section title="Appearance">
-          <AppearancePicker />
-          <FieldGroup.SectionFooter>
-            <Footer>Automatic follows the system appearance.</Footer>
-          </FieldGroup.SectionFooter>
-        </FieldGroup.Section>
-        <FieldGroup.Section title="Tracks">
-          <ListItem onPress={openTracks} supportingText="Every circuit on the calendar in 3D">
-            View tracks
-          </ListItem>
-        </FieldGroup.Section>
-      </FieldGroup>
-    </Host>
+    <FormContainer>
+      <FieldGroup.Section title="Favourite driver">
+        {Platform.OS === "ios" ? <FavouriteRowIos driver={favourite} /> : favouriteListItem(favourite)}
+      </FieldGroup.Section>
+      <FieldGroup.Section title="Spoilers">
+        {switchRow("Show results and standings", showSpoilers, setShowSpoilers)}
+        <FieldGroup.SectionFooter>
+          <Footer>{SPOILERS_FOOTER}</Footer>
+        </FieldGroup.SectionFooter>
+      </FieldGroup.Section>
+      <FieldGroup.Section title="Live race">
+        {switchRow(LIVE_ACTIVITY_LABEL, liveActivity, setLiveActivity)}
+        <FieldGroup.SectionFooter>
+          <Footer>{LIVE_ACTIVITY_FOOTER}</Footer>
+        </FieldGroup.SectionFooter>
+      </FieldGroup.Section>
+      <FieldGroup.Section title="Alerts">
+        {switchRow("Flags and safety car", alerts.flags, (on) => setAlert("flags", on))}
+        {switchRow("Favourite driver", alerts.favourite, (on) => setAlert("favourite", on))}
+        {switchRow("Race result", alerts.result, (on) => setAlert("result", on))}
+        <FieldGroup.SectionFooter>
+          <Footer>{ALERTS_FOOTER}</Footer>
+        </FieldGroup.SectionFooter>
+      </FieldGroup.Section>
+      <FieldGroup.Section title="Appearance">
+        <AppearancePicker />
+        <FieldGroup.SectionFooter>
+          <Footer>Automatic follows the system appearance.</Footer>
+        </FieldGroup.SectionFooter>
+      </FieldGroup.Section>
+      <FieldGroup.Section title="Tracks">
+        <ListItem onPress={openTracks} supportingText="Every circuit on the calendar in 3D">
+          View tracks
+        </ListItem>
+      </FieldGroup.Section>
+    </FormContainer>
   );
 }
 
