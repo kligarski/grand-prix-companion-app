@@ -3,9 +3,9 @@ import type { RaceControlKind, RaceControlRowProps } from "@/components/ui";
 import type { RaceControlMessage } from "./protocol";
 import { formatRange, inLapOrder, type TrackSectors } from "./trackSectors.ts";
 
-export type RaceControlEntry = RaceControlRowProps & { id: string; yellowAt?: string };
+export type RaceControlEntry = RaceControlRowProps & { id: string };
 
-type Parsed = Pick<RaceControlEntry, "kind" | "title" | "note" | "yellowAt">;
+type Parsed = Pick<RaceControlEntry, "kind" | "title" | "note">;
 
 type Yellow = { sectors: Map<number, boolean>; double: boolean; cleared: RaceControlMessage | null };
 
@@ -183,7 +183,6 @@ function describeYellow({ sectors, double, cleared }: Yellow, lap: number | null
     kind: "yellow",
     title: place ? `${flag}, ${place.turns}` : flag,
     note: cleared ? `${where} · ${clearedOn}` : where,
-    yellowAt: cleared ? undefined : place?.turns,
   };
 }
 

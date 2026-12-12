@@ -56,6 +56,7 @@ export const typography = {
   body: { fontSize: 17, lineHeight: 22 },
   bodyStrong: { fontSize: 17, lineHeight: 22, fontWeight: "600" },
   callout: { fontSize: 15, lineHeight: 20 },
+  calloutStrong: { fontSize: 15, lineHeight: 20, fontWeight: "600" },
   footnote: { fontSize: 13, lineHeight: 18 },
   caption: { fontSize: 12, lineHeight: 16 },
 } satisfies Record<string, TextStyle>;

@@ -14,7 +14,6 @@ import { LiveTimingSheet } from "@/components/LiveTimingSheet";
 import { LiveTrackMap } from "@/components/LiveTrackMap";
 import { RaceControlCard } from "@/components/RaceControlCard";
 import { RaceControlSheet } from "@/components/RaceControlSheet";
-import { TrackStatusCard } from "@/components/TrackStatusCard";
 import { useAppeared } from "@/hooks/useAppeared";
 import { useLiveHeader } from "@/hooks/useLiveHeader";
 import { usePreferences } from "@/preferences/PreferencesProvider";
@@ -58,16 +57,14 @@ export default function Live() {
         </View>
         <View style={styles.widgets}>
           {live && raceControl ? (
-            <>
-              <View style={styles.row}>
-                <TrackStatusCard
-                  status={live.state.trackStatus}
-                  place={raceControl.find((entry) => entry.yellowAt)?.yellowAt}
-                />
-                <LapCard lap={live.state.lap} totalLaps={live.state.totalLaps} />
-              </View>
-              <RaceControlCard latest={raceControl[0]} onPress={() => setRaceControlOpen(true)} />
-            </>
+            <View style={styles.row}>
+              <RaceControlCard
+                latest={raceControl[0]}
+                status={live.state.trackStatus}
+                onPress={() => setRaceControlOpen(true)}
+              />
+              <LapCard lap={live.state.lap} totalLaps={live.state.totalLaps} />
+            </View>
           ) : null}
           {circuit && appeared ? (
             <View style={styles.arButton}>
