@@ -263,6 +263,15 @@ describe("yellow flags", () => {
     ]);
   });
 
+  it("says where it's yellow until that is clear", () => {
+    const track = { count: 9, placeOf: ([sector]) => ({ turns: `Turn ${sector}`, sectors: "Sector 2" }) };
+    const messages = [flag("YELLOW", 2), flag("YELLOW", 6), flag("CLEAR", 6)];
+    assert.deepEqual(
+      entriesOf(messages, { track }).map((entry) => entry.yellowAt),
+      [undefined, "Turn 2"],
+    );
+  });
+
   it("reads a yellow flag without a sector", () => {
     assert.deepEqual(parse(flag("YELLOW", undefined, { message: "YELLOW FLAG" })), ["yellow", "Yellow flag", undefined]);
   });

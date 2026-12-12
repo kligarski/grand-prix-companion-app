@@ -20,7 +20,7 @@ type Props = {
 };
 
 /** The top of the view the model keeps clear of, for the widgets over it. It sits that much lower. */
-const COVERED_TOP = 0.19;
+const COVERED_TOP = 0.24;
 
 function TrackMap({ shape, ready, open, onOpenChange }: Props & { shape: TrackShape }) {
   const { colors } = useTheme();

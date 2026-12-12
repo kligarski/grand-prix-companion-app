@@ -3,6 +3,7 @@ import { useWindowDimensions, View } from "react-native";
 import { createThemedStyles, palette, radii, SLANT, spacing } from "@/theme";
 
 import { AppText } from "./AppText";
+import { HazardStripes } from "./HazardStripes";
 
 type Badge = {
   label: string;
@@ -56,7 +57,7 @@ export function RaceControlRow({ kind, lap, title, note }: RaceControlRowProps) 
     >
       <View style={styles.badge}>
         <View style={[styles.fill, styles[fill]]} />
-        {striped ? <View style={styles.stripes} /> : null}
+        {striped ? <HazardStripes /> : null}
         <AppText variant="label" maxFontSizeMultiplier={MAX_ONE_LINE_FONT_SCALE} style={styles[text]}>
           {label}
         </AppText>
@@ -103,15 +104,6 @@ const useStyles = createThemedStyles(({ colors }) => ({
     left: -BADGE_WIDTH,
     right: LEAN,
     transform: [{ skewX: SLANT }],
-  },
-  stripes: {
-    position: "absolute",
-    top: 0,
-    bottom: 0,
-    left: 0,
-    width: spacing.sm,
-    backgroundImage: `linear-gradient(135deg, ${palette.black} 25%, transparent 25%, transparent 50%, ${palette.black} 50%, ${palette.black} 75%, transparent 75%)`,
-    backgroundSize: "12px 12px",
   },
   yellow: { backgroundColor: palette.flagYellow },
   orange: { backgroundColor: palette.investigation },

@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from "react-native";
 
 import type { RaceControlEntry } from "@/api/raceControl";
-import { AppText, Card, Icon } from "@/components/ui";
+import { Card, FadingText, Icon } from "@/components/ui";
 import { spacing } from "@/theme";
 
 type Props = {
@@ -23,12 +23,8 @@ export function RaceControlCard({ latest, onPress }: Props) {
     >
       <Card style={styles.card}>
         <View style={styles.texts}>
-          <AppText variant="overline" color="link">
-            {overline}
-          </AppText>
-          <AppText color={latest ? "text" : "textSecondary"} numberOfLines={1}>
-            {message}
-          </AppText>
+          <FadingText text={overline} variant="overline" color="link" />
+          <FadingText text={message} color={latest ? "text" : "textSecondary"} numberOfLines={1} />
         </View>
         <Icon name="chevronRight" size={16} color="textSecondary" />
       </Card>

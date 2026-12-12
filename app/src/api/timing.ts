@@ -7,10 +7,19 @@ import type {
   TyreCompound,
 } from "@/components/ui";
 
-import type { DriverState, Gap, MiniSector, SessionDetails } from "./protocol";
+import type { DriverState, Gap, MiniSector, SessionDetails, TrackStatus } from "./protocol";
 import type { LiveSession } from "./useLiveSession";
 
 export type TimingEntry = DriverTableEntry & { tyreLaps?: number; details: TimingDetailsData };
+
+export const TRACK_STATUS_LABELS: Record<TrackStatus, string | null> = {
+  green: null,
+  yellow: "Yellow flag",
+  sc: "Safety car",
+  vsc: "Virtual safety car",
+  vscEnding: "Virtual safety car ending",
+  red: "Red flag",
+};
 
 const MINI_SECTOR_STATUSES: Record<MiniSector, MiniSectorStatus> = {
   0: "none",
