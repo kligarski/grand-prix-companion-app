@@ -22,7 +22,7 @@ type Props = {
 };
 
 /** The top of the view the model keeps clear of, for the widgets over it. It sits that much lower. */
-const COVERED_TOP = 0.19;
+const COVERED_TOP = 0.13;
 
 function LiveTrackView(props: Omit<ComponentProps<typeof TrackView>, "cars">) {
   return <TrackView {...props} cars={useCarPins(props.shape)} />;
