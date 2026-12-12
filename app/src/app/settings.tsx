@@ -15,11 +15,15 @@ import {
   font,
   foregroundStyle,
   pickerStyle,
+  scrollDisabled,
+  useScrollGeometryChange,
   shapes,
   tag,
 } from "@expo/ui/swift-ui/modifiers";
 import { router } from "expo-router";
-import { Platform, StyleSheet } from "react-native";
+import { useState, type ReactNode } from "react";
+import { Platform, ScrollView, StyleSheet, useWindowDimensions } from "react-native";
+import { ScrollViewMarker } from "react-native-screens";
 
 import { useSessionData } from "@/api/LiveSessionProvider";
 import { useScreenHeader } from "@/hooks/useScreenHeader";
@@ -196,6 +200,49 @@ function Footer({ children }: { children: string }) {
   );
 }
 
+/** iOS 18 reports a scroll view's content size, which sizes the form to fit its rows. */
+const MEASURES_FORM = Platform.OS === "ios" && Number.parseInt(String(Platform.Version), 10) >= 18;
+
+/**
+ * Holds the settings sections: a SwiftUI `Form` on iOS, a Material grouped list on Android.
+ *
+ * On iOS 18+ a React Native scroll view scrolls the form, so the large title collapses: the stack follows
+ * only a scroll view marked with `ScrollViewMarker`, and the form's own list is buried in the SwiftUI host.
+ * The form doesn't scroll itself and its host takes the height of its rows, which SwiftUI reports
+ * (until the first report, the window's height). The host ignores the safe area, which the scroll view already
+ * insets. Earlier iOS versions keep the form scrolling under a title that stays large.
+ */
+function FormContainer({ children }: { children: ReactNode }) {
+  const { scheme } = useTheme();
+  const themedStyles = useStyles();
+  const { height: windowHeight } = useWindowDimensions();
+  const [formHeight, setFormHeight] = useState<number | null>(null);
+  const measure = useScrollGeometryChange(
+    MEASURES_FORM ? (geometry) => setFormHeight(geometry.contentHeight) : undefined,
+  );
+
+  if (!measure) {
+    return (
+      <Host style={styles.fill} colorScheme={scheme}>
+        <FieldGroup style={Platform.OS === "android" ? themedStyles.fieldGroupAndroid : undefined}>
+          {children}
+        </FieldGroup>
+      </Host>
+    );
+  }
+
+  return (
+    <ScrollViewMarker style={styles.fill}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic">
+        {/* The height comes from the measured rows, so it can't be a stylesheet entry. */}
+        <Host style={{ height: formHeight ?? windowHeight }} ignoreSafeArea="all" colorScheme={scheme}>
+          <FieldGroup modifiers={[scrollDisabled(), measure]}>{children}</FieldGroup>
+        </Host>
+      </ScrollView>
+    </ScrollViewMarker>
+  );
+}
+
 /**
  * A native grouped list: SwiftUI `Form` on iOS, Material grouped list on Android. Every row edits a
  * stored preference, so changes apply everywhere at once and survive a relaunch.
@@ -204,40 +251,36 @@ export default function Settings() {
   // iOS only: the Material large app bar collapses through nested scrolling, which the Compose list
   // inside the RN host doesn't pass on, so a tall list would scroll under a stuck expanded header.
   useScreenHeader({ title: "Settings", large: Platform.OS === "ios" });
-  const { scheme } = useTheme();
-  const themedStyles = useStyles();
   const { showSpoilers, setShowSpoilers } = usePreferences();
   const favourite = useFavouriteDriver();
 
   return (
-    <Host style={styles.fill} colorScheme={scheme}>
-      <FieldGroup style={Platform.OS === "android" ? themedStyles.fieldGroupAndroid : undefined}>
-        <FieldGroup.Section title="Favourite driver">
-          {Platform.OS === "ios" ? <FavouriteRowIos driver={favourite} /> : favouriteListItem(favourite)}
-        </FieldGroup.Section>
-        <FieldGroup.Section title="Spoilers">
-          {Platform.OS === "ios" ? (
-            <Switch label={SPOILERS_LABEL} value={showSpoilers} onValueChange={setShowSpoilers} />
-          ) : (
-            spoilersListItem(showSpoilers, setShowSpoilers)
-          )}
-          <FieldGroup.SectionFooter>
-            <Footer>{SPOILERS_FOOTER}</Footer>
-          </FieldGroup.SectionFooter>
-        </FieldGroup.Section>
-        <FieldGroup.Section title="Appearance">
-          <AppearancePicker />
-          <FieldGroup.SectionFooter>
-            <Footer>Automatic follows the system appearance.</Footer>
-          </FieldGroup.SectionFooter>
-        </FieldGroup.Section>
-        <FieldGroup.Section title="Tracks">
-          <ListItem onPress={openTracks} supportingText="Every circuit on the calendar in 3D">
-            View tracks
-          </ListItem>
-        </FieldGroup.Section>
-      </FieldGroup>
-    </Host>
+    <FormContainer>
+      <FieldGroup.Section title="Favourite driver">
+        {Platform.OS === "ios" ? <FavouriteRowIos driver={favourite} /> : favouriteListItem(favourite)}
+      </FieldGroup.Section>
+      <FieldGroup.Section title="Spoilers">
+        {Platform.OS === "ios" ? (
+          <Switch label={SPOILERS_LABEL} value={showSpoilers} onValueChange={setShowSpoilers} />
+        ) : (
+          spoilersListItem(showSpoilers, setShowSpoilers)
+        )}
+        <FieldGroup.SectionFooter>
+          <Footer>{SPOILERS_FOOTER}</Footer>
+        </FieldGroup.SectionFooter>
+      </FieldGroup.Section>
+      <FieldGroup.Section title="Appearance">
+        <AppearancePicker />
+        <FieldGroup.SectionFooter>
+          <Footer>Automatic follows the system appearance.</Footer>
+        </FieldGroup.SectionFooter>
+      </FieldGroup.Section>
+      <FieldGroup.Section title="Tracks">
+        <ListItem onPress={openTracks} supportingText="Every circuit on the calendar in 3D">
+          View tracks
+        </ListItem>
+      </FieldGroup.Section>
+    </FormContainer>
   );
 }
 
