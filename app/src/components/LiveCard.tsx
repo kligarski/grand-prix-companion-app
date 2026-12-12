@@ -94,7 +94,8 @@ export function LiveCard() {
           </AppText>
         ) : null}
       </View>
-      <Host matchContents={{ vertical: true }} colorScheme={scheme}>
+      {/* iOS: the full-width SwiftUI button would keep out of the header's safe area and stop at its edge. */}
+      <Host matchContents={{ vertical: true }} colorScheme={scheme} ignoreSafeArea="all">
         {Platform.OS === "ios" ? (
           <SwiftUIButton
             onPress={openLiveTiming}
