@@ -71,9 +71,11 @@ export default function Live() {
         <View style={styles.widgets}>
           {live && raceControl ? (
             <View style={styles.row}>
-              <View style={styles.raceControl}>
-                <RaceControlCard latest={raceControl[0]} onPress={() => setRaceControlOpen(true)} />
-              </View>
+              <RaceControlCard
+                latest={raceControl[0]}
+                status={live.state.trackStatus}
+                onPress={() => setRaceControlOpen(true)}
+              />
               <LapCard lap={live.state.lap} totalLaps={live.state.totalLaps} />
             </View>
           ) : null}
@@ -117,9 +119,6 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     gap: spacing.sm,
-  },
-  raceControl: {
-    flex: 1,
   },
   arButton: {
     alignSelf: "flex-end",
