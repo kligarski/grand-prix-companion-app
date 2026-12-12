@@ -1,6 +1,5 @@
 import { useIsFocused } from "expo-router";
-import { useEffect } from "react";
-import { BackHandler, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { useCarPins } from "@/ar/carPins";
@@ -9,6 +8,7 @@ import { TrackView } from "@/ar/TrackView";
 import { useMapCamera } from "@/ar/useMapCamera";
 import { WithTrackShape } from "@/ar/WithTrackShape";
 import { COLLAPSED_SHEET_HEIGHT } from "@/components/LiveTimingSheet";
+import { useBackHandler } from "@/hooks/useBackHandler";
 import { useTheme } from "@/theme";
 
 type Props = {
@@ -31,14 +31,7 @@ function TrackMap({ shape, ready, open, onOpenChange }: Props & { shape: TrackSh
   const camera = useMapCamera({ open, coveredBottom: COLLAPSED_SHEET_HEIGHT, onTap: toggle });
 
   // Back closes the map before it leaves the screen.
-  useEffect(() => {
-    if (!open) return;
-    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-      onOpenChange(false);
-      return true;
-    });
-    return () => subscription.remove();
-  }, [open, onOpenChange]);
+  useBackHandler(open, () => onOpenChange(false));
 
   return (
     // Invisible until `ready`, but there from the start: its GL context takes a while to arrive. Never

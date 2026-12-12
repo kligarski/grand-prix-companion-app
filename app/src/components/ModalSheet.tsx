@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 
 import { SectionHeader, SheetGrabber } from "@/components/ui";
+import { useBackHandler } from "@/hooks/useBackHandler";
 import { createThemedStyles, radii, spacing, useTheme } from "@/theme";
 
 const CLOSED = 0;
@@ -27,6 +28,7 @@ export function ModalSheet({ open, onClose, title, subtitle, children }: Props) 
   const styles = useStyles();
   const { colors } = useTheme();
   const focused = useIsFocused();
+  useBackHandler(open, onClose);
 
   return (
     <ModalBottomSheet
