@@ -29,14 +29,15 @@ export const DEFAULT_ORBIT: Orbit = { azimuth: 0, elevation: 50, zoom: 1 };
 const FIELD_OF_VIEW = 35;
 /** How far the model reaches from its centre: the half-diagonal of its square. */
 const FIT_RADIUS = (MODEL_SIZE / 2) * Math.SQRT2;
-/** A car glides to its new position over the time since the one before, but no longer than this. */
-const MAX_GLIDE_MS = 1000;
+/** How long a car glides to its new position. The next one comes sooner, so it doesn't stop on the way. */
+const GLIDE_MS = 750;
 /** Waiting longer than this for the GL thread means it hasn't finished the frame before yet. */
 const GL_BEHIND_MS = 4;
 /** However slow the GL thread, the view draws at least this often while something moves. */
 const MAX_FRAME_INTERVAL_MS = 250;
 /** How much sooner the next frame can come each time the GL thread was ready for it. */
 const INTERVAL_STEP_MS = 1;
+const INTERVAL_DECAY = 0.9;
 
 type Props = {
   shape: TrackShape;
@@ -63,7 +64,7 @@ type Props = {
 const NO_CARS: CarPin[] = [];
 
 /** The cars gliding from where they were to where the latest positions put them. Times in ms. */
-type Glide = { start: number; duration: number; lastUpdate: number };
+type Glide = { start: number; duration: number };
 
 /** When frames are drawn. Times in ms. */
 type Frames = {
@@ -230,7 +231,7 @@ function nextInterval(gl: ExpoWebGLRenderingContext, interval: number) {
   const waited = performance.now() - start;
   return waited > GL_BEHIND_MS
     ? Math.min(MAX_FRAME_INTERVAL_MS, interval + waited)
-    : Math.max(0, interval - INTERVAL_STEP_MS);
+    : Math.max(0, interval * INTERVAL_DECAY - INTERVAL_STEP_MS);
 }
 
 function draw(world: World, { width, height }: Size, background: string) {
@@ -259,7 +260,7 @@ export function TrackView({
   /** The latest context; the world is built in it once not paused. */
   const context = useRef<ExpoWebGLRenderingContext | null>(null);
   const size = useRef<Size | null>(null);
-  const glide = useRef<Glide>({ start: 0, duration: 0, lastUpdate: 0 });
+  const glide = useRef<Glide>({ start: 0, duration: 0 });
   const frames = useRef<Frames>({ request: 0, last: 0, interval: 0 });
   // The latest props, for the context callback, which comes after the render it was made in.
   const latest = useRef({ shape, cars, orbit, background, coveredTop, coveredBottom, paused });
@@ -354,11 +355,7 @@ export function TrackView({
   useEffect(() => {
     const current = world.current;
     if (!current || paused) return;
-    const state = glide.current;
-    const now = performance.now();
-    state.duration = Math.min(MAX_GLIDE_MS, now - state.lastUpdate);
-    state.lastUpdate = now;
-    state.start = now;
+    glide.current = { start: performance.now(), duration: GLIDE_MS };
     updatePins(current, cars);
     requestFrame();
     // A pause is handled above; its end mustn't restart the glide.

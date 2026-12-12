@@ -7,7 +7,7 @@ import type {
   TyreCompound,
 } from "@/components/ui";
 
-import type { DriverState, Gap, MiniSector, SessionDetails, SessionState, TrackStatus } from "./protocol";
+import type { Driver, DriverState, Gap, MiniSector, SessionDetails, SessionState, TrackStatus } from "./protocol";
 import type { LiveSession } from "./useLiveSession";
 
 /** A timing-list row: unlike DriverTableEntry, always a numeric position and an interval (or "DNF") in value. */
@@ -117,30 +117,42 @@ export function toTimingDetails(
   return { sectors: toSectorSplits(driver, previousBests, sessionFinished), stats: toTimingStats(driver) };
 }
 
+type EntryInputs = [driver: Driver, previousBests: readonly (number | null)[] | undefined, finished: boolean];
+
+const entryCache = new WeakMap<DriverState, { inputs: EntryInputs; entry: TimingEntry }>();
+
+function toTimingEntry(driverState: DriverState, position: number, ...inputs: EntryInputs): TimingEntry {
+  const cached = entryCache.get(driverState);
+  if (cached && inputs.every((input, index) => input === cached.inputs[index])) return cached.entry;
+  const [driver, previousBests, finished] = inputs;
+  const retired = isOut(driverState);
+  const compound = driverState.tyre?.compound;
+  const entry = {
+    position,
+    code: driver.code,
+    name: driver.lastName,
+    teamColor: `#${driver.teamColour}`,
+    value: retired ? "DNF" : formatInterval(driverState.interval, position),
+    tyre: !retired && compound && compound !== "UNKNOWN" ? (compound as TyreCompound) : undefined,
+    tyreLaps: retired ? undefined : driverState.tyre?.ageLaps,
+    miniSectors: retired ? undefined : driverState.miniSectors.map((status) => MINI_SECTOR_STATUSES[status] ?? "none"),
+    retired,
+    details: toTimingDetails(driverState, previousBests, finished),
+  };
+  entryCache.set(driverState, { inputs, entry });
+  return entry;
+}
+
 /** The timing list: drivers with a position, in running order, with their interval and tyre. */
 export function toTimingEntries(session: SessionDetails | null, live: LiveSession | null): TimingEntry[] {
   const sessionStatus = live?.state.sessionStatus;
-  const sessionFinished = sessionStatus === "finished" || sessionStatus === "finalised";
+  const finished = sessionStatus === "finished" || sessionStatus === "finalised";
   return (session?.drivers ?? [])
     .flatMap((driver) => {
       const driverState = live?.state.drivers[driver.number];
       if (!driverState?.position) return [];
-      const retired = isOut(driverState);
-      const compound = driverState.tyre?.compound;
-      return {
-        position: driverState.position,
-        code: driver.code,
-        name: driver.lastName,
-        teamColor: `#${driver.teamColour}`,
-        value: retired ? "DNF" : formatInterval(driverState.interval, driverState.position),
-        tyre: !retired && compound && compound !== "UNKNOWN" ? (compound as TyreCompound) : undefined,
-        tyreLaps: retired ? undefined : driverState.tyre?.ageLaps,
-        miniSectors: retired
-          ? undefined
-          : driverState.miniSectors.map((status) => MINI_SECTOR_STATUSES[status] ?? "none"),
-        retired,
-        details: toTimingDetails(driverState, live?.previousBestSectorsMs[driver.number], sessionFinished),
-      };
+      const previousBests = live?.previousBestSectorsMs[driver.number];
+      return toTimingEntry(driverState, driverState.position, driver, previousBests, finished);
     })
     .sort((a, b) => a.position - b.position);
 }

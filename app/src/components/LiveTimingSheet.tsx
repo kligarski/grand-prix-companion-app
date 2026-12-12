@@ -68,6 +68,10 @@ const PILL_FADE = { duration: 200 };
 const PLACEHOLDER_ROWS = Array.from({ length: 10 }, (_, index) => index);
 const ROW_HEIGHT = 40;
 
+function renderDetails(entry: TimingEntry, isFavourite: boolean) {
+  return <TimingDetails {...entry.details} highlighted={isFavourite} />;
+}
+
 type PinnedEdge = "top" | "bottom";
 
 type Props = {
@@ -77,13 +81,14 @@ type Props = {
   hidden?: boolean;
   /** Shows grey rows instead of `entries`, which are many and slow to render the first time. */
   placeholder?: boolean;
+  onCoverChange?: (covered: boolean) => void;
 };
 
 /**
  * The live timing list in an inline bottom sheet. Drag it or tap the grabber to expand or collapse.
  * The list scrolls at both heights; a drag down that starts at the top of the expanded list collapses it.
  */
-export function LiveTimingSheet({ entries, favouriteCode, hidden = false, placeholder = false }: Props) {
+export function LiveTimingSheet({ entries, favouriteCode, hidden = false, placeholder = false, onCoverChange }: Props) {
   const styles = useStyles();
   const [index, setIndex] = useState(COLLAPSED);
   const [expandedCode, setExpandedCode] = useState<string>();
@@ -107,7 +112,7 @@ export function LiveTimingSheet({ entries, favouriteCode, hidden = false, placeh
   const trackPosition = useEvent<NativeSyntheticEvent<PositionChangeEventData>>(
     (event) => {
       "worklet";
-      const { y, height } = list.value;
+      const { y, height } = list.get();
       sheetPosition.value = Math.max(event.position, (y + height) * COLLAPSED_SHEET_HEIGHT);
     },
     ["onPositionChange"],
@@ -134,6 +139,13 @@ export function LiveTimingSheet({ entries, favouriteCode, hidden = false, placeh
   };
 
   const offscreen = useDerivedValue(() => Math.max(0, list.value.y + list.value.height - sheetPosition.value));
+
+  useAnimatedReaction(
+    () => list.value.height > 0 && offscreen.value === 0,
+    (covered, previous) => {
+      if (onCoverChange && covered !== (previous ?? false)) scheduleOnRN(onCoverChange, covered);
+    },
+  );
 
   const pinTo = (edge: PinnedEdge | undefined, collapse: boolean) => {
     setPinned(edge !== undefined);
@@ -258,9 +270,8 @@ export function LiveTimingSheet({ entries, favouriteCode, hidden = false, placeh
                   expandedCode={expandedCode}
                   onEntryPress={toggleEntry}
                   onEntryLayout={measureRow}
-                  renderDetails={(entry) => (
-                    <TimingDetails {...entry.details} highlighted={entry.code === favouriteCode} />
-                  )}
+                  renderDetails={renderDetails}
+                  animateOrder
                   favouriteTransitionTag={FAVOURITE_TAG}
                   favouriteTransition={FAVOURITE_TRANSITION}
                   onFavouriteDetailsHeightChange={keepListStill}

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { memo, useEffect } from "react";
 import { View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
@@ -24,6 +24,11 @@ function lastDriven(sectors: readonly MiniSectorStatus[]): number {
   return -1;
 }
 
+const Bar = memo(function Bar({ status }: { status: MiniSectorStatus }) {
+  const styles = useStyles();
+  return <View style={[styles.bar, styles[status]]} />;
+});
+
 export function MiniSectorStrip({ sectors }: Props) {
   const styles = useStyles();
   const firstVisible = Math.min(
@@ -42,7 +47,7 @@ export function MiniSectorStrip({ sectors }: Props) {
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.viewport}>
       <Animated.View style={[styles.strip, slide]}>
         {sectors.map((status, index) => (
-          <View key={index} style={[styles.bar, styles[status]]} />
+          <Bar key={index} status={status} />
         ))}
       </Animated.View>
     </View>

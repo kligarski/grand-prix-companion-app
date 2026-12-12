@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Pressable, View, type LayoutChangeEvent } from "react-native";
+import { Pressable, View } from "react-native";
 import Animated, { useAnimatedStyle, type SharedTransition } from "react-native-reanimated";
 
 import { createThemedStyles, radii, spacing } from "@/theme";
@@ -24,7 +24,6 @@ type Props = {
   retired?: boolean;
   favouriteLabel?: string;
   onPress?: () => void;
-  onLayout?: (event: LayoutChangeEvent) => void;
   expanded?: boolean;
   /** Expanded details shown under the row (timing sector breakdown). */
   renderDetails?: () => ReactNode;
@@ -44,7 +43,6 @@ export function DriverRow({
   retired = false,
   favouriteLabel = "your driver",
   onPress,
-  onLayout,
   expanded,
   renderDetails,
   onDetailsHeightChange,
@@ -95,13 +93,9 @@ export function DriverRow({
     </>
   );
 
-  const shared = sharedTransitionTag !== undefined;
-  const rowLayout = shared ? undefined : onLayout;
-
   const row = onPress ? (
     <Pressable
       onPress={onPress}
-      onLayout={rowLayout}
       accessibilityRole="button"
       accessibilityState={expanded === undefined ? undefined : { expanded }}
       style={({ pressed }) => [containerStyle, pressed && styles.pressed]}
@@ -109,18 +103,17 @@ export function DriverRow({
       {content}
     </Pressable>
   ) : (
-    <View accessible onLayout={rowLayout} style={containerStyle}>
+    <View accessible style={containerStyle}>
       {content}
     </View>
   );
 
-  if (!shared) return row;
+  if (sharedTransitionTag === undefined) return row;
 
   return (
     <Animated.View
       sharedTransitionTag={sharedTransitionTag}
       sharedTransitionStyle={sharedTransitionStyle}
-      onLayout={onLayout}
       style={containerStyle}
     >
       {row}
