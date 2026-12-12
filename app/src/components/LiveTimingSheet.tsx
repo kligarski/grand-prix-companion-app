@@ -36,11 +36,14 @@ import { DriverTable, PinnedDriverRow, SectionHeader, TimingDetails } from "@/co
 import { createThemedStyles, radii, spacing } from "@/theme";
 
 // Collapsed leaves the top of the screen for widgets and the track map; expanded fills the screen.
-// No closed detent: timing is always visible. No `'content'` detent and no `lazy` either (a known
-// iOS crash with that pair).
-const DETENTS: Detent[] = ["55%", "100%"];
-const COLLAPSED = 0;
-const EXPANDED = 1;
+// Hidden makes room for the whole map; only the screen can hide the sheet, dragging never goes there.
+// No `'content'` detent and no `lazy` (a known iOS crash with that pair).
+/** How much of the screen the collapsed sheet covers. */
+export const COLLAPSED_SHEET_HEIGHT = 0.5;
+const DETENTS: Detent[] = [{ value: 0, programmatic: true }, `${COLLAPSED_SHEET_HEIGHT * 100}%`, "100%"];
+const HIDDEN = 0;
+const COLLAPSED = 1;
+const EXPANDED = 2;
 
 const SCROLL_COORDINATION: ScrollCoordination = { expand: "none", collapse: "initial" };
 
@@ -62,19 +65,26 @@ const FAVOURITE_TRANSITION = SharedTransition.duration(350)
 const PILL_FADE = { duration: 200 };
 
 const GRABBER = { width: 36, height: 5 };
+/** Grey rows the size of the real ones, until those render: enough to fill the collapsed sheet. */
+const PLACEHOLDER_ROWS = Array.from({ length: 10 }, (_, index) => index);
+const ROW_HEIGHT = 40;
 
 type PinnedEdge = "top" | "bottom";
 
 type Props = {
   entries: readonly TimingEntry[];
   favouriteCode?: string;
+  /** Moves the sheet out of the way; it comes back collapsed. */
+  hidden?: boolean;
+  /** Shows grey rows instead of `entries`, which are many and slow to render the first time. */
+  placeholder?: boolean;
 };
 
 /**
  * The live timing list in an inline bottom sheet. Drag it or tap the grabber to expand or collapse.
  * The list scrolls at both heights; a drag down that starts at the top of the expanded list collapses it.
  */
-export function LiveTimingSheet({ entries, favouriteCode }: Props) {
+export function LiveTimingSheet({ entries, favouriteCode, hidden = false, placeholder = false }: Props) {
   const styles = useStyles();
   const [index, setIndex] = useState(COLLAPSED);
   const [expandedCode, setExpandedCode] = useState<string>();
@@ -98,7 +108,8 @@ export function LiveTimingSheet({ entries, favouriteCode }: Props) {
   const trackPosition = useEvent<NativeSyntheticEvent<PositionChangeEventData>>(
     (event) => {
       "worklet";
-      sheetPosition.value = event.position;
+      const { y, height } = list.value;
+      sheetPosition.value = Math.max(event.position, (y + height) * COLLAPSED_SHEET_HEIGHT);
     },
     ["onPositionChange"],
   );
@@ -203,12 +214,11 @@ export function LiveTimingSheet({ entries, favouriteCode }: Props) {
   return (
     <BottomSheet
       detents={DETENTS}
-      index={index}
+      index={hidden ? HIDDEN : index}
       onIndexChange={changeIndex}
       scrollCoordination={SCROLL_COORDINATION}
       wrapNativeView={Animated.createAnimatedComponent}
       onPositionChange={trackPosition}
-      animateIn={false}
       surface={<View style={styles.surface} />}
       surfaceStyle={styles.surfaceShape}
     >
@@ -238,19 +248,27 @@ export function LiveTimingSheet({ entries, favouriteCode }: Props) {
         >
           <SafeAreaView edges={BOTTOM_EDGES} onLayout={measureTable}>
             <SharedTransitionBoundary isActive={!pinned}>
-              <DriverTable
-                entries={entries}
-                favouriteCode={favouriteCode}
-                expandedCode={expandedCode}
-                onEntryPress={toggleEntry}
-                onEntryLayout={measureRow}
-                renderDetails={(entry) => (
-                  <TimingDetails {...entry.details} highlighted={entry.code === favouriteCode} />
-                )}
-                favouriteTransitionTag={FAVOURITE_TAG}
-                favouriteTransition={FAVOURITE_TRANSITION}
-                onFavouriteDetailsHeightChange={keepListStill}
-              />
+              {placeholder ? (
+                <View style={styles.placeholder} accessible accessibilityLabel="Loading timing">
+                  {PLACEHOLDER_ROWS.map((row) => (
+                    <View key={row} style={styles.placeholderRow} />
+                  ))}
+                </View>
+              ) : (
+                <DriverTable
+                  entries={entries}
+                  favouriteCode={favouriteCode}
+                  expandedCode={expandedCode}
+                  onEntryPress={toggleEntry}
+                  onEntryLayout={measureRow}
+                  renderDetails={(entry) => (
+                    <TimingDetails {...entry.details} highlighted={entry.code === favouriteCode} />
+                  )}
+                  favouriteTransitionTag={FAVOURITE_TAG}
+                  favouriteTransition={FAVOURITE_TRANSITION}
+                  onFavouriteDetailsHeightChange={keepListStill}
+                />
+              )}
             </SharedTransitionBoundary>
           </SafeAreaView>
           <Animated.View style={listEndSpace} />
@@ -348,6 +366,15 @@ const useStyles = createThemedStyles(({ colors }) => ({
   },
   pillHidden: {
     opacity: 0,
+  },
+  // The same gap, shape and colour as `DriverTable` rows, so swapping them moves nothing.
+  placeholder: {
+    gap: spacing.sm,
+  },
+  placeholderRow: {
+    height: ROW_HEIGHT,
+    borderRadius: radii.md,
+    backgroundColor: colors.surfaceElevated,
   },
   listContent: {
     paddingHorizontal: spacing.lg,

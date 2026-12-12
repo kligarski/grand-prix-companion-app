@@ -13,7 +13,7 @@ import { palette } from "@/theme";
 
 import { MODEL_SIZE, trackShapeToObj, type TrackShape } from "./trackShape";
 
-// How a track looks, wherever it is drawn: on the marker in AR and in the list of tracks.
+// How the track looks on the marker in AR. On screen it is drawn by `TrackView`, from the same shape.
 
 /** The base is wider than the model. In AR it has to cover the whole marker, or the code shows past its edge. */
 export const BASE_SIZE = MODEL_SIZE * 1.1;

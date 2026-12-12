@@ -1,14 +1,14 @@
-import { router } from "expo-router";
+import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 import { useLive, useSessionData } from "@/api/LiveSessionProvider";
 import { toTimingEntries } from "@/api/timing";
 import { LiveTimingSheet } from "@/components/LiveTimingSheet";
-import { TextLinkButton } from "@/components/TextLinkButton";
+import { LiveTrackMap } from "@/components/LiveTrackMap";
+import { useAppeared } from "@/hooks/useAppeared";
 import { useScreenHeader } from "@/hooks/useScreenHeader";
 import { usePreferences } from "@/preferences/PreferencesProvider";
-import { spacing } from "@/theme";
 
 // On iOS the screen's content runs under the native header, so the expanded sheet would slide under
 // the navigation bar. The app's root safe area only covers the status bar; a provider inside the
@@ -21,6 +21,8 @@ export default function Live() {
   const { session } = useSessionData();
   const { live } = useLive();
   const { favouriteDriverCode } = usePreferences();
+  const [mapOpen, setMapOpen] = useState(false);
+  const appeared = useAppeared();
 
   useScreenHeader({
     title: session?.meeting ?? "",
@@ -30,11 +32,17 @@ export default function Live() {
   return (
     <SafeAreaProvider>
       <SafeAreaView edges={TOP_EDGES} mode="margin" style={styles.screen}>
-        {/* Widgets and the track map go here, above the collapsed sheet. */}
-        <View style={styles.reserved}>
-          <TextLinkButton label="Track in AR" onPress={() => router.push("/ar")} />
+        {/* The map and the timing rows are slow to render the first time, so they come once the screen
+            is in: see `useAppeared`. Until then the sheet shows grey rows and the map gets ready unseen. */}
+        <View style={styles.map}>
+          <LiveTrackMap ready={appeared} open={mapOpen} onOpenChange={setMapOpen} />
         </View>
-        <LiveTimingSheet entries={toTimingEntries(session, live)} favouriteCode={favouriteDriverCode ?? undefined} />
+        <LiveTimingSheet
+          entries={toTimingEntries(session, live)}
+          favouriteCode={favouriteDriverCode ?? undefined}
+          hidden={mapOpen}
+          placeholder={!appeared}
+        />
       </SafeAreaView>
     </SafeAreaProvider>
   );
@@ -44,9 +52,7 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
   },
-  reserved: {
-    flex: 1,
-    alignItems: "center",
-    paddingTop: spacing.lg,
+  map: {
+    ...StyleSheet.absoluteFill,
   },
 });

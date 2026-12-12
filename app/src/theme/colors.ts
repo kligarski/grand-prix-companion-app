@@ -26,6 +26,8 @@ export const palette = {
 
   // The track model in AR: a colour no team uses, so the cars stand out
   arTrack: "#FFC801",
+  /** Behind the track models in the list of tracks: dark in both modes, so the yellow stands out. */
+  trackBackdrop: "#1A1D26",
 } as const;
 
 /**

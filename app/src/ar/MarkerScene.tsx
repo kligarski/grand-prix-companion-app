@@ -15,19 +15,9 @@ import type { Vector3 } from "@/utils/vector3";
 import { ScreenMessage } from "@/components/ScreenMessage";
 import { palette } from "@/theme";
 
+import { FAVOURITE_SCALE, PIN_HEAD_RADIUS, PIN_HEIGHT, PIN_WIDTH, type CarPin } from "./carPins";
 import { TrackLights, TrackModel, useTrackFile } from "./TrackModel";
 import type { TrackShape } from "./trackShape";
-
-/** A car on the model. */
-export type CarPin = {
-  /** The driver's number; identifies the pin. */
-  number: string;
-  /** Where the pin stands, from the shape's `place`. */
-  position: Vector3;
-  /** Team colour as hex without "#". */
-  colour: string;
-  favourite: boolean;
-};
 
 export type MarkerSceneProps = {
   shape: TrackShape;
@@ -41,11 +31,6 @@ export type MarkerSceneProps = {
  * places the content from this, so it has to match the print: 0.2 is the image across an A4 sheet.
  */
 const MARKER_WIDTH = 0.2;
-
-const PIN_WIDTH = 0.004;
-const PIN_HEIGHT = 0.085;
-const PIN_HEAD_RADIUS = 0.013;
-const FAVOURITE_SCALE = 1.8;
 
 type Placement = { position: Vector3; rotation: Vector3 };
 type Anchor = Placement & { trackingMethod?: string };
