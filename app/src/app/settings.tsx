@@ -22,10 +22,11 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { router } from "expo-router";
 import { useState, type ReactNode } from "react";
-import { Platform, ScrollView, StyleSheet, useWindowDimensions } from "react-native";
+import { Alert, Platform, ScrollView, StyleSheet, useWindowDimensions } from "react-native";
 import { ScrollViewMarker } from "react-native-screens";
 
 import { useSessionData } from "@/api/LiveSessionProvider";
+import { ASSISTANT_MODEL, deleteDownloadedModel, downloadSize } from "@/assistant/models";
 import { useScreenHeader } from "@/hooks/useScreenHeader";
 import { usePreferences } from "@/preferences/PreferencesProvider";
 import { createThemedStyles, palette, useTheme, type ThemePreference } from "@/theme";
@@ -146,24 +147,31 @@ function switchRow(label: string, value: boolean, onValueChange: (value: boolean
   );
 }
 
+type SegmentedPickerProps<T extends string> = {
+  label: string;
+  options: readonly { value: T; label: string }[];
+  selection: T;
+  onSelectionChange: (value: T) => void;
+};
+
 /**
- * Light / Dark / Automatic as a native segmented control: SwiftUI's segmented `Picker`, or Material
+ * One of a few options as a native segmented control: SwiftUI's segmented `Picker`, or Material
  * segmented buttons in the brand blue, as in the design.
  */
-function AppearancePicker() {
-  const { preference, setPreference, colors } = useTheme();
+function SegmentedPicker<T extends string>({ label, options, selection, onSelectionChange }: SegmentedPickerProps<T>) {
+  const { colors } = useTheme();
 
   if (Platform.OS === "ios") {
     return (
-      <Picker<ThemePreference>
-        label="Appearance"
-        selection={preference}
-        onSelectionChange={setPreference}
+      <Picker<T>
+        label={label}
+        selection={selection}
+        onSelectionChange={onSelectionChange}
         modifiers={[pickerStyle("segmented")]}
       >
-        {APPEARANCES.map(({ value, label }) => (
+        {options.map(({ value, label: optionLabel }) => (
           <SwiftUIText key={value} modifiers={[tag(value)]}>
-            {label}
+            {optionLabel}
           </SwiftUIText>
         ))}
       </Picker>
@@ -181,17 +189,17 @@ function AppearancePicker() {
 
   return (
     <SingleChoiceSegmentedButtonRow modifiers={[fillMaxWidth()]}>
-      {APPEARANCES.map(({ value, label }) => (
+      {options.map(({ value, label: optionLabel }) => (
         <SegmentedButton
           key={value}
-          selected={value === preference}
-          onClick={() => setPreference(value)}
+          selected={value === selection}
+          onClick={() => onSelectionChange(value)}
           colors={buttonColors}
           modifiers={[weight(1)]}
         >
           <SegmentedButton.Label>
             <ComposeText maxLines={1} softWrap={false}>
-              {label}
+              {optionLabel}
             </ComposeText>
           </SegmentedButton.Label>
         </SegmentedButton>
@@ -199,6 +207,65 @@ function AppearancePicker() {
     </SingleChoiceSegmentedButtonRow>
   );
 }
+
+/** Light / Dark / Automatic. */
+function AppearancePicker() {
+  const { preference, setPreference } = useTheme();
+  return (
+    <SegmentedPicker
+      label="Appearance"
+      options={APPEARANCES}
+      selection={preference}
+      onSelectionChange={setPreference}
+    />
+  );
+}
+
+/** Deletes the model the assistant downloaded, after asking, and says how much space that freed. */
+async function deleteModel() {
+  const confirmed = await new Promise<boolean>((resolve) =>
+    Alert.alert(
+      "Delete the downloaded model?",
+      "The assistant downloads its model again the next time you use it.",
+      [
+        { text: "Cancel", style: "cancel", onPress: () => resolve(false) },
+        { text: "Delete", style: "destructive", onPress: () => resolve(true) },
+      ],
+      { cancelable: true, onDismiss: () => resolve(false) },
+    ),
+  );
+  if (!confirmed) return;
+  try {
+    const freed = await deleteDownloadedModel();
+    if (freed > 0) Alert.alert("Model deleted", `Freed ${formatBytes(freed)}.`);
+    else Alert.alert("Nothing to delete", "No assistant model was downloaded.");
+  } catch (error) {
+    Alert.alert("Couldn't delete the model", error instanceof Error ? error.message : String(error));
+  }
+}
+
+/** "1.3 GB", "450 MB" */
+function formatBytes(bytes: number): string {
+  const gb = bytes / 1e9;
+  return gb >= 1 ? `${gb.toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`;
+}
+
+/**
+ * iOS: a red Form button, like other destructive rows. Android: a Material list item. A plain
+ * function for the same reason as `favouriteListItem`.
+ */
+function deleteModelRow() {
+  if (Platform.OS === "ios") {
+    return <SwiftUIButton role="destructive" label={DELETE_MODEL_LABEL} onPress={deleteModel} />;
+  }
+  return (
+    <ListItem onPress={deleteModel} supportingText="Frees the space the assistant's model takes">
+      {DELETE_MODEL_LABEL}
+    </ListItem>
+  );
+}
+
+const DELETE_MODEL_LABEL = "Delete downloaded model";
 
 /** A section footer: plain text that the iOS Form styles itself, or secondary body text on Android. */
 function Footer({ children }: { children: string }) {
@@ -294,6 +361,12 @@ export default function Settings() {
         <AppearancePicker />
         <FieldGroup.SectionFooter>
           <Footer>Automatic follows the system appearance.</Footer>
+        </FieldGroup.SectionFooter>
+      </FieldGroup.Section>
+      <FieldGroup.Section title="Assistant">
+        {deleteModelRow()}
+        <FieldGroup.SectionFooter>
+          <Footer>{`Runs on your phone. ${ASSISTANT_MODEL.label} downloads ${downloadSize(ASSISTANT_MODEL)} once.`}</Footer>
         </FieldGroup.SectionFooter>
       </FieldGroup.Section>
       <FieldGroup.Section title="Tracks">

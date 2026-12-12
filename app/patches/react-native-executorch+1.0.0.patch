@@ -1,0 +1,81 @@
+diff --git a/node_modules/react-native-executorch/lib/module/extensions/llm/tasks/llmChatSession.js b/node_modules/react-native-executorch/lib/module/extensions/llm/tasks/llmChatSession.js
+index 58f8de3..b33bfcc 100644
+--- a/node_modules/react-native-executorch/lib/module/extensions/llm/tasks/llmChatSession.js
++++ b/node_modules/react-native-executorch/lib/module/extensions/llm/tasks/llmChatSession.js
+@@ -141,13 +141,15 @@ export async function createLLMChatSession(config, options = {}, runtime) {
+       committed = history.length;
+     }
+     const initialMessageCount = history.length;
++    // Patched: reset() rewinds to here, so the initial messages stay in the KV cache.
++    const initialPos = runner.getKVCacheState().pos;
+     const reset = () => {
+       if (isGenerating) {
+         throw RnExecuTorchError('RESOURCE_BUSY', 'reset: A turn is already in progress.');
+       }
+-      runner.reset();
++      runner.reset(initialPos);
+       history.length = initialMessageCount;
+-      committed = 0;
++      committed = initialMessageCount;
+     };
+     const stop = () => {
+       if (!isGenerating) return;
+@@ -287,15 +289,8 @@ export async function createLLMChatSession(config, options = {}, runtime) {
+           }
+         }
+ 
+-        // Prefill all uncommitted assistant & tool messages so KV cache contains
+-        // full closed conversation
+-        const uncommitted = history.length - committed;
+-        if (uncommitted > 0) {
+-          const prompt = chatPreprocessor.process(history, uncommitted, prefillOptions);
+-          await prefill(prompt, turnGenConfig);
+-          chatPreprocessor.clear();
+-          committed = history.length;
+-        }
++        // Patched: the closing prefill is skipped. The turn's messages stay uncommitted, so the next
++        // sendMessage prefills them, and a reset() drops them without ever reading them.
+         if (isCancelled) {
+           rollback();
+           return {
+diff --git a/node_modules/react-native-executorch/src/extensions/llm/tasks/llmChatSession.ts b/node_modules/react-native-executorch/src/extensions/llm/tasks/llmChatSession.ts
+index 50dc55f..b1f2078 100644
+--- a/node_modules/react-native-executorch/src/extensions/llm/tasks/llmChatSession.ts
++++ b/node_modules/react-native-executorch/src/extensions/llm/tasks/llmChatSession.ts
+@@ -248,13 +248,16 @@ export async function createLLMChatSession(
+     }
+ 
+     const initialMessageCount = history.length;
++
++    // Patched: reset() rewinds to here, so the initial messages stay in the KV cache.
++    const initialPos = runner.getKVCacheState().pos;
+     const reset = () => {
+       if (isGenerating) {
+         throw RnExecuTorchError('RESOURCE_BUSY', 'reset: A turn is already in progress.');
+       }
+-      runner.reset();
++      runner.reset(initialPos);
+       history.length = initialMessageCount;
+-      committed = 0;
++      committed = initialMessageCount;
+     };
+ 
+     const stop = () => {
+@@ -382,15 +385,8 @@ export async function createLLMChatSession(
+           }
+         }
+ 
+-        // Prefill all uncommitted assistant & tool messages so KV cache contains
+-        // full closed conversation
+-        const uncommitted = history.length - committed;
+-        if (uncommitted > 0) {
+-          const prompt = chatPreprocessor.process(history, uncommitted, prefillOptions);
+-          await prefill(prompt, turnGenConfig);
+-          chatPreprocessor.clear();
+-          committed = history.length;
+-        }
++        // Patched: the closing prefill is skipped. The turn's messages stay uncommitted, so the next
++        // sendMessage prefills them, and a reset() drops them without ever reading them.
+ 
+         if (isCancelled) {
+           rollback();

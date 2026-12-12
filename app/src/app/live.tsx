@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
@@ -30,6 +31,8 @@ import { spacing } from "@/theme";
 // Android the content already starts below the app bar, so the top edge adds nothing there.
 const TOP_EDGES = ["top"] as const;
 
+const openAssistant = () => router.push("/assistant");
+
 export default function Live() {
   const { session } = useSessionData();
   const { live } = useLive();
@@ -59,6 +62,7 @@ export default function Live() {
     subtitle: live && session ? `${session.name} · ${delay > 0 ? `${delay} s behind live` : "Live"}` : undefined,
     delay,
     onSync: () => setSyncOpen(true),
+    onAsk: openAssistant,
   });
 
   return (
