@@ -6,6 +6,7 @@ import {
 } from "@swmansion/react-native-bottom-sheet";
 import { useEffect, useRef, useState } from "react";
 import {
+  Platform,
   Pressable,
   StyleSheet,
   View,
@@ -25,6 +26,7 @@ import Animated, {
   useDerivedValue,
   useEvent,
   useSharedValue,
+  withTiming,
 } from "react-native-reanimated";
 import { SafeAreaView, type Edges } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
@@ -49,13 +51,15 @@ const FOOTER_EDGES: Edges = { bottom: "maximum" };
 
 const NO_FRAME = { y: 0, height: 0 };
 
-const FAVOURITE_TAG = "favourite-driver";
+const FAVOURITE_TAG = Platform.OS === "ios" ? "favourite-driver" : undefined;
 const FAVOURITE_TRANSITION = SharedTransition.duration(350)
   .easing(Easing.out(Easing.cubic))
   .fadeContent({
     fadeOut: { end: 0.4 },
     fadeIn: { duration: 150 },
   });
+
+const PILL_FADE = { duration: 200 };
 
 const GRABBER = { width: 36, height: 5 };
 
@@ -153,6 +157,8 @@ export function LiveTimingSheet({ entries, favouriteCode }: Props) {
 
   const listEndSpace = useAnimatedStyle(() => ({ height: offscreen.value + footerHeight.value }));
   const footerPlacement = useAnimatedStyle(() => ({ transform: [{ translateY: -offscreen.value }] }));
+
+  const pillFade = useAnimatedStyle(() => ({ opacity: withTiming(pinned ? 1 : 0, PILL_FADE) }));
 
   const measureList = (event: LayoutChangeEvent) => {
     const { y, height } = event.nativeEvent.layout;
@@ -260,7 +266,7 @@ export function LiveTimingSheet({ entries, favouriteCode }: Props) {
                 <Animated.View
                   sharedTransitionTag={FAVOURITE_TAG}
                   sharedTransitionStyle={FAVOURITE_TRANSITION}
-                  style={[styles.pill, !pinned && styles.pillHidden]}
+                  style={[styles.pill, FAVOURITE_TAG ? !pinned && styles.pillHidden : pillFade]}
                 >
                   <PinnedDriverRow
                     position={favourite.position}
