@@ -7,6 +7,7 @@ export { DriverTable, type DriverTableEntry } from "./DriverTable";
 export { Icon, iconNames, type IconName } from "./Icon";
 export { LiveBadge } from "./LiveBadge";
 export { MiniSectorStrip, type MiniSectorStatus } from "./MiniSectorStrip";
+export { PinnedDriverRow } from "./PinnedDriverRow";
 export { PositionBadge } from "./PositionBadge";
 export { RoundChips, type RoundChip } from "./RoundChips";
 export { SectionHeader } from "./SectionHeader";

@@ -112,6 +112,8 @@ export function mockMiniSectors(driven: number): MiniSectorStatus[] {
 export const liveTiming: TimingEntry[] = [
   ...raceTiming.map((entry, index) => ({
     ...entry,
+    name: qualifyingResults.find((result) => result.code === entry.code)?.name,
+    tyreLaps: 8 + index * 2,
     miniSectors: mockMiniSectors([MINI_SECTOR_COUNT, 16, 2][index % 3] - (index % 2)),
     details: [fullLap, midLap, lapStart][index % 3],
   })),

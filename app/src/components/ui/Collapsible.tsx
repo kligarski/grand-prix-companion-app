@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { StyleSheet, type LayoutChangeEvent } from "react-native";
 import Animated, {
   Easing,
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -17,6 +18,7 @@ export type CollapsibleState = {
 type Props = {
   state: CollapsibleState;
   render: () => ReactNode;
+  onHeightChange?: (delta: number) => void;
 };
 
 const TIMING = { duration: 280, easing: Easing.out(Easing.cubic) };
@@ -36,8 +38,15 @@ export function useCollapsible(expanded: boolean): CollapsibleState {
   return { progress, mounted };
 }
 
-export function Collapsible({ state: { progress, mounted }, render }: Props) {
+export function Collapsible({ state: { progress, mounted }, render, onHeightChange }: Props) {
   const contentHeight = useSharedValue(0);
+
+  useAnimatedReaction(
+    () => contentHeight.value * progress.value,
+    (height, previous) => {
+      if (onHeightChange && previous !== null && height !== previous) onHeightChange(height - previous);
+    },
+  );
 
   const clipStyle = useAnimatedStyle(() => ({ height: contentHeight.value * progress.value }));
   const contentStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
