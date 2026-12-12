@@ -32,9 +32,10 @@ const THEME: RaceActivityTheme = {
 
 /**
  * Shows the race in a Live Activity while the calling screen is mounted (iOS only). It updates only while
- * the app is open and briefly after the user leaves it, and catches up when they return. iOS only starts
- * one in the foreground, so one the user dismissed comes back with the next change after they return. At
- * the chequered flag it ends with the result, which stays on the Lock Screen.
+ * the app is open, and for a few seconds after the user leaves it: iOS ignores updates from an app kept
+ * alive only by background audio. It catches up when they return. iOS only starts one in the foreground,
+ * so one the user dismissed comes back with the next change after they return. At the chequered flag it
+ * ends with the result, which stays on the Lock Screen.
  */
 export function useRaceActivity(summary: RaceSummary | null) {
   const activityId = useRef<string | null>(null);

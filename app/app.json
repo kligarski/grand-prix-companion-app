@@ -12,7 +12,8 @@
       "icon": "./assets/expo.icon",
       "bundleIdentifier": "com.gpcompanion",
       "infoPlist": {
-        "NSSupportsLiveActivities": true
+        "NSSupportsLiveActivities": true,
+        "UIBackgroundModes": ["audio"]
       }
     },
     "android": {
