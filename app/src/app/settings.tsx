@@ -35,6 +35,16 @@ const APPEARANCES: readonly { value: ThemePreference; label: string }[] = [
 const SPOILERS_FOOTER =
   "When off, results and standings stay blurred until you tap them, and the live card hides flags.";
 
+const LIVE_ACTIVITY_LABEL = Platform.OS === "ios" ? "Live Activity" : "Live update";
+
+const LIVE_ACTIVITY_FOOTER =
+  Platform.OS === "ios"
+    ? "Shows the race on the Lock Screen and in the Dynamic Island while the live screen is open. It updates while you're in the app and catches up when you come back."
+    : "Shows the race in an ongoing notification and the status bar while the live screen is open. It also keeps alerts coming while the app is in the background.";
+
+const ALERTS_FOOTER =
+  "Sent while the live screen is open and the app is in the background. Favourite driver: their position at the end of each lap, pit stops and retirement.";
+
 type FavouriteDriver = { name: string; team: string | null };
 
 /** The favourite's full name and team from the session, or its name from the season, or its code. */
@@ -111,22 +121,23 @@ function favouriteListItem(driver: FavouriteDriver | null) {
   );
 }
 
-const SPOILERS_LABEL = "Show results and standings";
-
 /**
- * Android: the Spoilers switch as a Material list item, so the whole rounded row toggles it and the
- * ripple fills the row. The section clips a `ListItem` child to the row shape before adding our
- * modifiers; a labelled universal `Switch` would be nested inside the row's padding instead, with its
- * own rectangular ripple. The trailing switch only shows the state (no `onCheckedChange`), so TalkBack
- * reads the row as one switch. A plain function for the same reason as `favouriteListItem`.
+ * A labelled switch row: the universal `Switch` on iOS, a Material `ListItem` on Android.
+ *
+ * On Android the whole rounded row toggles it and the ripple fills the row: the section clips a `ListItem`
+ * child to the row shape before adding our modifiers, while a labelled universal `Switch` would sit inside
+ * the row's padding with its own rectangular ripple. The trailing switch only shows the state (no
+ * `onCheckedChange`), so TalkBack reads the row as one switch. A plain function for the same reason as
+ * `favouriteListItem`.
  */
-function spoilersListItem(value: boolean, onValueChange: (value: boolean) => void) {
+function switchRow(label: string, value: boolean, onValueChange: (value: boolean) => void) {
+  if (Platform.OS === "ios") return <Switch label={label} value={value} onValueChange={onValueChange} />;
   return (
     <ListItem
       trailing={<ComposeSwitch value={value} />}
       modifiers={[toggleable(value, () => onValueChange(!value), { role: "switch" })]}
     >
-      {SPOILERS_LABEL}
+      {label}
     </ListItem>
   );
 }
@@ -206,7 +217,7 @@ export default function Settings() {
   useScreenHeader({ title: "Settings", large: Platform.OS === "ios" });
   const { scheme } = useTheme();
   const themedStyles = useStyles();
-  const { showSpoilers, setShowSpoilers } = usePreferences();
+  const { showSpoilers, setShowSpoilers, liveActivity, setLiveActivity, alerts, setAlert } = usePreferences();
   const favourite = useFavouriteDriver();
 
   return (
@@ -216,13 +227,23 @@ export default function Settings() {
           {Platform.OS === "ios" ? <FavouriteRowIos driver={favourite} /> : favouriteListItem(favourite)}
         </FieldGroup.Section>
         <FieldGroup.Section title="Spoilers">
-          {Platform.OS === "ios" ? (
-            <Switch label={SPOILERS_LABEL} value={showSpoilers} onValueChange={setShowSpoilers} />
-          ) : (
-            spoilersListItem(showSpoilers, setShowSpoilers)
-          )}
+          {switchRow("Show results and standings", showSpoilers, setShowSpoilers)}
           <FieldGroup.SectionFooter>
             <Footer>{SPOILERS_FOOTER}</Footer>
+          </FieldGroup.SectionFooter>
+        </FieldGroup.Section>
+        <FieldGroup.Section title="Live race">
+          {switchRow(LIVE_ACTIVITY_LABEL, liveActivity, setLiveActivity)}
+          <FieldGroup.SectionFooter>
+            <Footer>{LIVE_ACTIVITY_FOOTER}</Footer>
+          </FieldGroup.SectionFooter>
+        </FieldGroup.Section>
+        <FieldGroup.Section title="Alerts">
+          {switchRow("Flags and safety car", alerts.flags, (on) => setAlert("flags", on))}
+          {switchRow("Favourite driver", alerts.favourite, (on) => setAlert("favourite", on))}
+          {switchRow("Race result", alerts.result, (on) => setAlert("result", on))}
+          <FieldGroup.SectionFooter>
+            <Footer>{ALERTS_FOOTER}</Footer>
           </FieldGroup.SectionFooter>
         </FieldGroup.Section>
         <FieldGroup.Section title="Appearance">

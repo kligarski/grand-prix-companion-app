@@ -1,7 +1,7 @@
 import type { TyreCompound } from "@/components/ui";
 
 import type { SessionDetails, TrackStatus } from "./protocol";
-import { toTimingEntries } from "./timing.ts";
+import { isOver, toTimingEntries } from "./timing.ts";
 import type { LiveSession } from "./useLiveSession";
 
 /** The track status, or "chequered" once the race is over. */
@@ -78,8 +78,8 @@ export function toRaceSummary(
   // indexOf is -1 when the favourite is out, which starts the rows at the front.
   const followedIndex = running.indexOf(followed);
   const firstRow = Math.max(0, Math.min(followedIndex - 1, running.length - ROW_COUNT));
-  const { lap, totalLaps, trackStatus, sessionStatus } = live.state;
-  const flag = sessionStatus === "finished" || sessionStatus === "finalised" ? "chequered" : trackStatus;
+  const { lap, totalLaps, trackStatus } = live.state;
+  const flag = isOver(live.state) ? "chequered" : trackStatus;
 
   return {
     meeting: session.meeting,

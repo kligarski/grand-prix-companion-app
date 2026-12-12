@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef } from "react";
-import { AppState, PermissionsAndroid, Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 
 import type { RaceSummary } from "@/api/raceSummary";
 import { darkColors, palette } from "@/theme";
@@ -42,13 +42,24 @@ const THEME: RaceActivityTheme = {
  * - iOS: it updates only while the app is open and briefly after: iOS ignores updates from an app kept
  *   alive only by background audio, and push updates would need APNs (a paid Apple account). It catches
  *   up when the user returns.
+ *
+ * Turning `enabled` off ends it.
  */
-export function useRaceActivity(summary: RaceSummary | null) {
+export function useRaceActivity(summary: RaceSummary | null, enabled: boolean) {
   const activityId = useRef<string | null>(null);
   // Android: the user stopped the updates, so none until they return to the app.
   const stoppedByUser = useRef(false);
 
+  const end = useEffectEvent(() => {
+    if (activityId.current) RaceActivity?.end(activityId.current, null);
+    activityId.current = null;
+  });
+
   const sync = useEffectEvent(() => {
+    if (!enabled) {
+      end();
+      return;
+    }
     if (!RaceActivity || !summary || stoppedByUser.current) return;
     const id = activityId.current;
     if (!id) {
@@ -73,11 +84,6 @@ export function useRaceActivity(summary: RaceSummary | null) {
     }
   });
 
-  const end = useEffectEvent(() => {
-    if (activityId.current) RaceActivity?.end(activityId.current, null);
-    activityId.current = null;
-  });
-
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (state) => {
       if (state === "active") stoppedByUser.current = false;
@@ -85,15 +91,10 @@ export function useRaceActivity(summary: RaceSummary | null) {
     return () => subscription.remove();
   }, []);
 
-  // Android 13+ asks to allow notifications here; the live update starts with the next change after they are.
-  useEffect(() => {
-    if (Platform.OS === "android") PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
-  }, []);
-
   // A new summary object comes with every socket update (every 250 ms); only a change in what it
   // shows reaches the activity.
   const summaryJson = JSON.stringify(summary);
-  useEffect(() => sync(), [summaryJson]);
+  useEffect(() => sync(), [summaryJson, enabled]);
   // End the activity when the screen unmounts.
   useEffect(() => {
     return () => end();
