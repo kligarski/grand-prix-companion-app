@@ -1,6 +1,9 @@
 {
-  "platforms": ["apple"],
+  "platforms": ["apple", "android"],
   "apple": {
     "modules": ["RaceActivityModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.raceactivity.RaceActivityModule"]
   }
 }
