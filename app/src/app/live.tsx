@@ -3,10 +3,12 @@ import { StyleSheet, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 import { useLive, useSessionData } from "@/api/LiveSessionProvider";
+import { toRaceSummary } from "@/api/raceSummary";
 import { toTimingEntries } from "@/api/timing";
 import { LiveTimingSheet } from "@/components/LiveTimingSheet";
 import { TextLinkButton } from "@/components/TextLinkButton";
 import { useScreenHeader } from "@/hooks/useScreenHeader";
+import { useRaceActivity } from "@/liveActivity/useRaceActivity";
 import { usePreferences } from "@/preferences/PreferencesProvider";
 import { spacing } from "@/theme";
 
@@ -21,6 +23,8 @@ export default function Live() {
   const { session } = useSessionData();
   const { live } = useLive();
   const { favouriteDriverCode } = usePreferences();
+  const summary = session && live ? toRaceSummary(session, live, favouriteDriverCode) : null;
+  useRaceActivity(summary);
 
   useScreenHeader({
     title: session?.meeting ?? "",
