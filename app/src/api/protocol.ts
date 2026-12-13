@@ -79,6 +79,8 @@ export type LapRecord = { ms: number | null; position: number | null };
 
 export type DriverState = {
   position: number | null;
+  /** Starting grid position. null if the feed doesn't give one. */
+  grid: number | null;
   gapToLeader: Gap;
   interval: Gap;
   /** Completed laps. */
