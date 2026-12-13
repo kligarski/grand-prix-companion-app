@@ -1,7 +1,8 @@
 import ScheduleIcon from "@expo/material-symbols/schedule.xml";
+import StarShineIcon from "@expo/material-symbols/star_shine.xml";
 import { Host } from "@expo/ui";
-import { Icon, OutlinedButton, Shape, Spacer, Text } from "@expo/ui/jetpack-compose";
-import { padding as composePadding, width } from "@expo/ui/jetpack-compose/modifiers";
+import { Icon, IconButton, OutlinedButton, Shape, Spacer, Text } from "@expo/ui/jetpack-compose";
+import { width } from "@expo/ui/jetpack-compose/modifiers";
 import { Button, Label } from "@expo/ui/swift-ui";
 import { buttonStyle, contentShape, font, frame, padding, shapes } from "@expo/ui/swift-ui/modifiers";
 import { useNavigation, type ExperimentalStackNavigationProp } from "expo-router";
@@ -22,6 +23,7 @@ type Options = {
   subtitle: string | undefined;
   delay: number;
   onSync: () => void;
+  onAsk: () => void;
 };
 
 function Title({ title, subtitle }: Pick<Options, "title" | "subtitle">) {
@@ -62,7 +64,6 @@ function SyncButton({ delay, onSync }: Pick<Options, "delay" | "onSync">) {
           colors={{ contentColor: colors.text }}
           contentPadding={BUTTON_PADDING}
           shape={Shape.RoundedCorner({ cornerRadii: BUTTON_CORNERS })}
-          modifiers={[composePadding(0, 0, spacing.lg, 0)]}
         >
           <Icon source={ScheduleIcon} size={ICON_SIZE} />
           <Spacer modifiers={[width(spacing.sm)]} />
@@ -73,13 +74,31 @@ function SyncButton({ delay, onSync }: Pick<Options, "delay" | "onSync">) {
   );
 }
 
-export function useLiveHeader({ title, subtitle, delay, onSync }: Options) {
+/** Android only: iOS gets a plain bar item with an SF Symbol. */
+function AskButton({ onAsk }: Pick<Options, "onAsk">) {
+  const { scheme } = useTheme();
+  return (
+    <Host matchContents colorScheme={scheme}>
+      <IconButton onClick={onAsk}>
+        <Icon source={StarShineIcon} contentDescription="Ask the race assistant" />
+      </IconButton>
+    </Host>
+  );
+}
+
+export function useLiveHeader({ title, subtitle, delay, onSync, onAsk }: Options) {
   const navigation = useNavigation<ExperimentalStackNavigationProp<ReactNavigation.RootParamList>>();
   const { colors } = useTheme();
 
   useLayoutEffect(() => {
     const name = title.toUpperCase();
     const syncButton = () => <SyncButton delay={delay} onSync={onSync} />;
+    const androidButtons = () => (
+      <View style={styles.androidButtons}>
+        <SyncButton delay={delay} onSync={onSync} />
+        <AskButton onAsk={onAsk} />
+      </View>
+    );
 
     navigation.setOptions({
       unstable_headerConfig: {
@@ -92,7 +111,11 @@ export function useLiveHeader({ title, subtitle, delay, onSync }: Options) {
               render: () => <Title title={name} subtitle={subtitle} />,
             },
           ],
-          trailingItems: [{ id: "sync", type: "item", render: syncButton }],
+          // Placed from the trailing edge: Ask at the edge, Sync before it.
+          trailingItems: [
+            { id: "ask", type: "item", title: "Ask", icon: { type: "sfSymbol", name: "sparkles" }, onPress: onAsk },
+            { id: "sync", type: "item", render: syncButton },
+          ],
         },
         ...(Platform.OS === "android" && { title: name, subtitle }),
         android: {
@@ -104,15 +127,19 @@ export function useLiveHeader({ title, subtitle, delay, onSync }: Options) {
           titleFontSize: typography.title.fontSize,
           subtitleColor: colors.textSecondary,
           subtitleFontWeight: "400",
-          trailingSubview: { render: syncButton },
+          trailingSubview: { render: androidButtons },
         },
       },
     });
-  }, [navigation, title, subtitle, delay, onSync, colors]);
+  }, [navigation, title, subtitle, delay, onSync, onAsk, colors]);
 }
 
 const styles = StyleSheet.create({
   title: {
     maxWidth: TITLE_MAX_WIDTH,
+  },
+  androidButtons: {
+    flexDirection: "row",
+    alignItems: "center",
   },
 });

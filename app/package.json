@@ -34,6 +34,8 @@
     "expo-web-browser": "~58.0.7",
     "react": "19.3.0",
     "react-native": "0.88.1",
+    "react-native-blob-util": "^1.2.0",
+    "react-native-executorch": "1.0.0",
     "react-native-gesture-handler": "~3.3.0",
     "react-native-reanimated": "4.8.0",
     "react-native-safe-area-context": "~5.10.1",
@@ -67,7 +69,10 @@
   },
   "private": true,
   "overrides": {
-    "react-native-screens": "$react-native-screens"
+    "react-native-screens": "$react-native-screens",
+    "react-native-executorch": {
+      "react-native-worklets": "$react-native-worklets"
+    }
   },
   "expo": {
     "install": {
@@ -84,5 +89,10 @@
       },
       "exclude": ["@bacons/apple-targets"]
     }
+  },
+  "react-native-executorch": {
+    "features": [
+      "llm"
+    ]
   }
 }

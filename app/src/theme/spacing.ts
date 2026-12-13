@@ -19,5 +19,10 @@ export const radii = {
   pill: 999,
 } as const;
 
+export const sizes = {
+  /** The smallest height of something to tap, e.g. a text field. */
+  touchTarget: 44,
+} as const;
+
 /** Angle of the slanted edge on position badges and team stripes. */
 export const SLANT = "-12deg";
