@@ -15,7 +15,16 @@ import type { Vector3 } from "@/utils/vector3";
 import { ScreenMessage } from "@/components/ScreenMessage";
 import { palette } from "@/theme";
 
-import { FAVOURITE_SCALE, PIN_HEAD_RADIUS, PIN_HEIGHT, PIN_WIDTH, type CarPin } from "./carPins";
+import {
+  FAVOURITE_SCALE,
+  LABEL_BASELINE,
+  labelFontSize,
+  PIN_HEAD_RADIUS,
+  PIN_HEIGHT,
+  PIN_WIDTH,
+  type CarPin,
+} from "./carPins";
+import { GlyphText, textMaterial } from "./GlyphText";
 import { TrackLights, TrackModel, useTrackFile } from "./TrackModel";
 import type { TrackShape } from "./trackShape";
 
@@ -58,7 +67,7 @@ function teamMaterial(colour: string) {
   return name;
 }
 
-/** A thin post standing on the track with a ball in the team's colour on top. */
+/** A thin post standing on the track with a ball in the team's colour on top, and the driver's code above it. */
 function Pin({ car }: { car: CarPin }) {
   const size = car.favourite ? FAVOURITE_SCALE : 1;
   return (
@@ -78,6 +87,17 @@ function Pin({ car }: { car: CarPin }) {
         heightSegmentCount={12}
         materials={[teamMaterial(car.colour)]}
       />
+      {/* Turns around the ball's centre to face the viewer, so the code stays right above the ball. */}
+      <ViroNode position={[0, PIN_HEIGHT + PIN_HEAD_RADIUS, 0]} transformBehaviors={["billboard"]}>
+        <GlyphText
+          text={car.code}
+          size={labelFontSize(car.code)}
+          material={textMaterial(`#${car.colour}`)}
+          halo={textMaterial(palette.black)}
+          position={[0, LABEL_BASELINE, 0]}
+          align="centre"
+        />
+      </ViroNode>
     </ViroNode>
   );
 }

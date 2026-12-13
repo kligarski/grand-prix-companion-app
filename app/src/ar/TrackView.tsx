@@ -6,7 +6,16 @@ import * as THREE from "three";
 import { palette } from "@/theme";
 import type { Vector3 } from "@/utils/vector3";
 
-import { FAVOURITE_SCALE, PIN_HEAD_RADIUS, PIN_HEIGHT, PIN_WIDTH, type CarPin } from "./carPins";
+import {
+  FAVOURITE_SCALE,
+  LABEL_BASELINE,
+  labelFontSize,
+  PIN_HEAD_RADIUS,
+  PIN_HEIGHT,
+  PIN_WIDTH,
+  type CarPin,
+} from "./carPins";
+import { HALO_DEPTH, haloGeometry, textGeometry } from "./text3d";
 import { MODEL_SIZE, type TrackShape } from "./trackShape";
 
 // The track model on screen, drawn with three.js in an expo-gl view. It is the same model and the
@@ -76,7 +85,16 @@ type Frames = {
   interval: number;
 };
 
-type Pin = { group: THREE.Group; from: THREE.Vector3; to: THREE.Vector3 };
+type Pin = {
+  group: THREE.Group;
+  head: THREE.Mesh;
+  /** The driver's code above the head, with its halo; turned to face the camera every frame. */
+  label: THREE.Group;
+  code: THREE.Mesh;
+  halo: THREE.Mesh;
+  from: THREE.Vector3;
+  to: THREE.Vector3;
+};
 
 type Size = { width: number; height: number };
 
@@ -87,6 +105,8 @@ type World = {
   camera: THREE.PerspectiveCamera;
   track: THREE.Mesh;
   pins: Map<string, Pin>;
+  /** Behind the codes, in the view's background colour. */
+  haloMaterial: THREE.MeshBasicMaterial;
 };
 
 const postGeometry = new THREE.BoxGeometry(PIN_WIDTH, PIN_WIDTH, PIN_HEIGHT).translate(0, 0, PIN_HEIGHT / 2);
@@ -102,6 +122,24 @@ function headMaterial(colour: string) {
     headMaterials.set(colour, material);
   }
   return material;
+}
+
+/**
+ * One pair per driver code, shared by every view: the code in the display font with its baseline above
+ * the head, and its halo.
+ */
+const labelGeometries = new Map<string, { code: THREE.BufferGeometry; halo: THREE.BufferGeometry }>();
+function labelGeometry(code: string) {
+  let geometry = labelGeometries.get(code);
+  if (!geometry) {
+    const size = labelFontSize(code);
+    geometry = {
+      code: textGeometry(code, size).translate(0, LABEL_BASELINE, 0),
+      halo: haloGeometry(code, size).translate(0, LABEL_BASELINE, -HALO_DEPTH),
+    };
+    labelGeometries.set(code, geometry);
+  }
+  return geometry;
 }
 
 function trackGeometry({ vertices, normals, triangleIndices }: TrackShape) {
@@ -155,7 +193,7 @@ function createWorld(gl: ExpoWebGLRenderingContext, shape: TrackShape): World {
   // The model is built z-up.
   camera.up.set(0, 0, 1);
 
-  return { gl, renderer, scene, camera, track, pins: new Map() };
+  return { gl, renderer, scene, camera, track, pins: new Map(), haloMaterial: new THREE.MeshBasicMaterial() };
 }
 
 function placeCamera(
@@ -188,7 +226,7 @@ function placeCamera(
 }
 
 /** Adds, moves and removes pins to match `cars`; a moved pin glides from where it is now. */
-function updatePins({ scene, pins }: World, cars: CarPin[]) {
+function updatePins({ scene, pins, haloMaterial }: World, cars: CarPin[]) {
   const seen = new Set<string>();
   for (const car of cars) {
     seen.add(car.number);
@@ -196,18 +234,26 @@ function updatePins({ scene, pins }: World, cars: CarPin[]) {
     let pin = pins.get(car.number);
     if (!pin) {
       const group = new THREE.Group();
-      group.add(new THREE.Mesh(postGeometry, postMaterial));
-      group.add(new THREE.Mesh(headGeometry, headMaterial(car.colour)));
+      const head = new THREE.Mesh(headGeometry);
+      const code = new THREE.Mesh();
+      const halo = new THREE.Mesh(undefined, haloMaterial);
+      // Turns around the head's centre, so the code stays right above the head whichever way it's seen from.
+      const label = new THREE.Group().add(halo, code);
+      label.position.set(0, 0, PIN_HEIGHT + PIN_HEAD_RADIUS);
+      group.add(new THREE.Mesh(postGeometry, postMaterial), head, label);
       group.position.copy(target);
       scene.add(group);
-      pin = { group, from: target.clone(), to: target };
+      pin = { group, head, label, code, halo, from: target.clone(), to: target };
       pins.set(car.number, pin);
     } else {
       pin.from.copy(pin.group.position);
       pin.to = target;
     }
-    const head = pin.group.children[1] as THREE.Mesh;
-    head.material = headMaterial(car.colour);
+    pin.head.material = headMaterial(car.colour);
+    const geometry = labelGeometry(car.code);
+    pin.code.material = headMaterial(car.colour);
+    pin.code.geometry = geometry.code;
+    pin.halo.geometry = geometry.halo;
     pin.group.scale.setScalar(car.favourite ? FAVOURITE_SCALE : 1);
   }
   for (const [number, pin] of pins) {
@@ -235,7 +281,10 @@ function nextInterval(gl: ExpoWebGLRenderingContext, interval: number) {
 }
 
 function draw(world: World, { width, height }: Size, background: string) {
-  const { gl, renderer, scene, camera } = world;
+  const { gl, renderer, scene, camera, pins, haloMaterial } = world;
+  haloMaterial.color.set(background);
+  // The pins don't turn, so a label turned like the camera faces it, upright on screen.
+  for (const pin of pins.values()) pin.label.quaternion.copy(camera.quaternion);
   renderer.setSize(width, height, false);
   renderer.setClearColor(background, 1);
   renderer.render(scene, camera);
@@ -369,6 +418,7 @@ export function TrackView({
     () => () => {
       cancelFrame();
       world.current?.track.geometry.dispose();
+      world.current?.haloMaterial.dispose();
       world.current?.renderer.dispose();
       world.current = null;
     },
