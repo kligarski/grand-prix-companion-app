@@ -1,12 +1,15 @@
 import { BottomSheetProvider } from "@swmansion/react-native-bottom-sheet";
 import { ExperimentalStack as Stack } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import { LiveSessionProvider } from "@/api/LiveSessionProvider";
+import { LaunchAnimation } from "@/components/LaunchAnimation";
 import { PreferencesProvider, usePreferences } from "@/preferences/PreferencesProvider";
 import { ThemeProvider, useTheme } from "@/theme";
 
+import LaunchScreen from "../../modules/launch-screen";
 import RaceActivity from "../../modules/race-activity";
 
 // End any race activity left over from an earlier run (killed, crashed, reloaded), including a finished
@@ -14,6 +17,8 @@ import RaceActivity from "../../modules/race-activity";
 // reload leaves running. This runs at startup rather than in the live screen because release builds load
 // that screen's code only when it is first opened.
 RaceActivity?.endAll();
+
+SplashScreen.setOptions({ duration: 250, fade: true });
 
 // A deep link opened on a cold start (e.g. `/results/10/qualifying`) lands on top of the dashboard,
 // so back returns to it instead of leaving the app.
@@ -63,6 +68,11 @@ function ThemedStatusBar() {
 /** The theme follows the stored Appearance preference, read before the first render. */
 function ThemedRoot({ children }: { children: ReactNode }) {
   const { appearance, setAppearance } = usePreferences();
+
+  useEffect(() => {
+    LaunchScreen?.setAppearance(appearance);
+  }, [appearance]);
+
   return (
     <ThemeProvider preference={appearance} onPreferenceChange={setAppearance}>
       {children}
@@ -79,6 +89,7 @@ export default function RootLayout() {
           <BottomSheetProvider>
             <RootStack />
           </BottomSheetProvider>
+          <LaunchAnimation />
         </LiveSessionProvider>
       </ThemedRoot>
     </PreferencesProvider>

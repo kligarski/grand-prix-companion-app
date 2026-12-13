@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><g transform="translate(512 808) scale(1.72)"><path d="M30 -262L170 -232M30 -214L170 -214M40 236L160 250M40 290L160 276" stroke="#FFFFFF" stroke-width="13"/><g transform="scale(-1 1)"><path d="M30 -262L170 -232M30 -214L170 -214M40 236L160 250M40 290L160 276" stroke="#FFFFFF" stroke-width="13"/></g>
+<path d="M-96 -96H96L136 -30V196L92 262H-92L-136 196V-30Z" fill="#12276E"/>
+<rect x="136" y="-296" width="74" height="146" rx="26" fill="#0B0A0F"/><rect x="122" y="186" width="88" height="160" rx="28" fill="#0B0A0F"/><path d="M160 -296h9v146h-9zM178 -296h9v146h-9zM150 186h10v160h-10zM173 186h10v160h-10z" fill="#2C2F3C"/><g transform="scale(-1 1)"><rect x="136" y="-296" width="74" height="146" rx="26" fill="#0B0A0F"/><rect x="122" y="186" width="88" height="160" rx="28" fill="#0B0A0F"/><path d="M160 -296h9v146h-9zM178 -296h9v146h-9zM150 186h10v160h-10zM173 186h10v160h-10z" fill="#2C2F3C"/></g>
+<path d="M0 -418C70 -418 150 -396 210 -352V-312H186V-330C140 -350 80 -360 0 -360C-80 -360 -140 -350 -186 -330V-312H-210V-352C-150 -396 -70 -418 0 -418Z" fill="#FFC801"/>
+<path d="M0 -436C20 -436 28 -420 32 -396L54 -150C58 -118 78 -100 104 -78C124 -60 128 -30 124 12L112 120C104 170 62 190 52 240L44 350H0Z" fill="#CBD3EA"/>
+<path d="M0 -436C-20 -436 -28 -420 -32 -396L-54 -150C-58 -118 -78 -100 -104 -78C-124 -60 -128 -30 -124 12L-112 120C-104 170 -62 190 -52 240L-44 350H0Z" fill="#FFFFFF"/>
+<path d="M62 -62C92 -50 104 -30 102 -2L98 30C82 10 70 -10 62 -62Z" fill="#0B0A0F"/><g transform="scale(-1 1)"><path d="M62 -62C92 -50 104 -30 102 -2L98 30C82 10 70 -10 62 -62Z" fill="#0B0A0F"/></g>
+<path d="M0 -156C34 -156 46 -120 46 -76V-20C46 14 26 30 0 30C-26 30 -46 14 -46 -20V-76C-46 -120 -34 -156 0 -156Z" fill="#0B0A0F"/>
+<circle cx="0" cy="-42" r="34" fill="#FFC801"/>
+<path d="M0 -150V-84M-42 -6C-50 -60 -40 -108 0 -108C40 -108 50 -60 42 -6" fill="none" stroke="#5B6690" stroke-width="17" stroke-linecap="round"/>
+<path d="M-20 52H20L12 300H-12Z" fill="#FFC801"/>
+<path d="M-150 336H150V404H-150Z" fill="#FFC801"/><path d="M-150 382H150V404H-150Z" fill="#E0A100"/><path d="M-162 318h24v98h-24zM138 318h24v98h-24z" fill="#E0A100"/></g></svg>

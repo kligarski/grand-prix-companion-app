@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Grand Prix Companion",
+    "name": "GP Companion",
     "slug": "grand-prix-companion",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -19,7 +19,6 @@
     "android": {
       "package": "com.gpcompanion",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -64,9 +63,20 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#F3F2F7",
+          "dark": {
+            "backgroundColor": "#000000"
+          },
+          "android": {
+            "image": "./assets/images/splash-empty.png"
+          },
+          "ios": {
+            "image": "./assets/images/splash-title-light.png",
+            "imageWidth": 576,
+            "dark": {
+              "image": "./assets/images/splash-title-dark.png"
+            }
+          }
         }
       ],
       "@react-native-community/datetimepicker",
@@ -89,6 +99,15 @@
         {
           "enableRemoteNotifications": false,
           "icon": "./assets/images/notification-icon.png"
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true,
+            "extraProguardRules": "-keep class expo.modules.gl.** { *; }"
+          }
         }
       ]
     ],
