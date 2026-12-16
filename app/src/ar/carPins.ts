@@ -31,7 +31,7 @@ export const PIN_HEAD_RADIUS = 0.013;
 export const FAVOURITE_SCALE = 1.8;
 
 /** The driver's code floats above the ball, this far above its top, facing the viewer. */
-export const LABEL_GAP = 0.004;
+const LABEL_GAP = 0.004;
 /** The code is at most twice as wide as the ball. */
 const LABEL_MAX_WIDTH = 2 * (2 * PIN_HEAD_RADIUS);
 /** Font size of the code, unless that would make it wider than LABEL_MAX_WIDTH. */
@@ -41,8 +41,7 @@ export const LABEL_BASELINE = PIN_HEAD_RADIUS + LABEL_GAP;
 
 /** Font size of the label for `code`: as big as it can be, kept to LABEL_MAX_WIDTH. */
 export function labelFontSize(code: string): number {
-  const width = textWidth(code);
-  return width > 0 ? Math.min(LABEL_FONT_SIZE, LABEL_MAX_WIDTH / width) : LABEL_FONT_SIZE;
+  return Math.min(LABEL_FONT_SIZE, LABEL_MAX_WIDTH / textWidth(code));
 }
 
 /** The pins of the cars with a known position in the live session, placed on `shape`. */

@@ -95,7 +95,6 @@ function Pin({ car }: { car: CarPin }) {
           material={textMaterial(`#${car.colour}`)}
           halo={textMaterial(palette.black)}
           position={[0, LABEL_BASELINE, 0]}
-          align="centre"
         />
       </ViroNode>
     </ViroNode>
