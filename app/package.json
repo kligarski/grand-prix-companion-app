@@ -54,6 +54,7 @@
     "@types/three": "^0.187.0",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
+    "opentype.js": "^2.0.2",
     "patch-package": "^8.0.1",
     "storybook": "^10.6.5",
     "typescript": "~6.0.3"
