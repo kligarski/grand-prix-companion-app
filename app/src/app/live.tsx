@@ -23,6 +23,7 @@ import { useRaceActivity } from "@/liveActivity/useRaceActivity";
 import { useRaceAlerts } from "@/liveActivity/useRaceAlerts";
 import { usePreferences } from "@/preferences/PreferencesProvider";
 import { spacing } from "@/theme";
+import { formatDelay } from "@/utils/formatDelay";
 
 // On iOS the screen's content runs under the native header, so the expanded sheet would slide under
 // the navigation bar. The app's root safe area only covers the status bar; a provider inside the
@@ -59,7 +60,7 @@ export default function Live() {
 
   useLiveHeader({
     title: session?.meeting.replace("Grand Prix", "GP") ?? "",
-    subtitle: live && session ? `${session.name} · ${delay > 0 ? `${delay} s behind live` : "Live"}` : undefined,
+    subtitle: live && session ? `${session.name} · ${delay > 0 ? `${formatDelay(delay)} behind` : "Live"}` : undefined,
     delay,
     onSync: () => setSyncOpen(true),
     onAsk: openAssistant,
