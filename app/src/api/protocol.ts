@@ -190,7 +190,7 @@ export type ClientMessage =
   /** The viewer saw the leader start `leaderLap` on their stream just now. */
   | { type: "syncTap"; leaderLap: number };
 
-export const MAX_DELAY_MS = 90_000;
+export const MAX_DELAY_MS = 30 * 60_000;
 
 // ---------- Static data (REST) ----------
 

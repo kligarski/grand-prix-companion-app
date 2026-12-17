@@ -11,6 +11,7 @@ import { Platform, StyleSheet, View } from "react-native";
 
 import { AppText } from "@/components/ui";
 import { fonts, radii, spacing, typography, useTheme } from "@/theme";
+import { formatDelay } from "@/utils/formatDelay";
 
 const ICON_SIZE = 18;
 const TITLE_MAX_WIDTH = 176;
@@ -41,7 +42,7 @@ function Title({ title, subtitle }: Pick<Options, "title" | "subtitle">) {
 
 function SyncButton({ delay, onSync }: Pick<Options, "delay" | "onSync">) {
   const { scheme, colors } = useTheme();
-  const label = delay > 0 ? `+${delay} s` : "Sync";
+  const label = delay > 0 ? `+${formatDelay(delay)}` : "Sync";
 
   return (
     <Host matchContents colorScheme={scheme}>
