@@ -1,15 +1,16 @@
 import SettingsIcon from "@expo/material-symbols/settings.xml";
-import { Host, Switch } from "@expo/ui";
+import { Host } from "@expo/ui";
 import { Icon as ComposeIcon, IconButton } from "@expo/ui/jetpack-compose";
 import { router, useNavigation, type ExperimentalStackNavigationProp } from "expo-router";
 import { useLayoutEffect, useRef, useState, type ComponentRef } from "react";
-import { Button, Switch as NativeSwitch, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { Button, ScrollView, StyleSheet, View } from "react-native";
 
 import { useSessionData } from "@/api/LiveSessionProvider";
 import type { SeasonSession } from "@/api/protocol";
 import { nextRound, resolveSelection, RESULT_KEYS, type SessionSelection } from "@/api/season";
 import { LiveCard } from "@/components/LiveCard";
 import { ResultsCard } from "@/components/ResultsCard";
+import { SpoilersSwitch } from "@/components/SpoilersSwitch";
 import { toConstructorStandingEntries, toDriverStandingEntries } from "@/components/standings";
 import { StandingsCard } from "@/components/StandingsCard";
 import { AppText } from "@/components/ui";
@@ -20,7 +21,7 @@ import { spacing, useTheme } from "@/theme";
 export default function Dashboard() {
   const { scheme, colors } = useTheme();
   const navigation = useNavigation<ExperimentalStackNavigationProp<ReactNavigation.RootParamList>>();
-  const { showSpoilers, setShowSpoilers, favouriteDriverCode } = usePreferences();
+  const { favouriteDriverCode } = usePreferences();
   const { season } = useSessionData();
   const round = season ? nextRound(season) : null;
   const [selection, setSelection] = useState<SessionSelection | null>(null);
@@ -51,25 +52,6 @@ export default function Dashboard() {
       params: { round: String(round), session: RESULT_KEYS[session] },
     });
 
-  // iOS: a UIKit switch, not the SwiftUI one. A SwiftUI toggle in a header item is drawn with its knob at
-  // the other end while the dashboard comes back into view (until the back transition ends), and UIKit's
-  // switch isn't. The label is hidden from VoiceOver, which reads the switch by its accessibility label.
-  const SpoilersSwitch =
-    Platform.OS === "ios" ? (
-      <View style={[styles.spoilers, styles.spoilersIos]}>
-        <AppText variant="body" accessibilityElementsHidden>
-          Spoilers
-        </AppText>
-        <NativeSwitch accessibilityLabel="Spoilers" value={showSpoilers} onValueChange={setShowSpoilers} />
-      </View>
-    ) : (
-      <View style={styles.spoilers}>
-        <Host matchContents colorScheme={scheme}>
-          <Switch label="Spoilers" value={showSpoilers} onValueChange={setShowSpoilers} />
-        </Host>
-      </View>
-    );
-
   const SettingsButton = (
     <Host matchContents colorScheme={scheme}>
       <IconButton onClick={openSettings}>
@@ -82,7 +64,7 @@ export default function Dashboard() {
     navigation.setOptions({
       unstable_headerConfig: {
         ios: {
-          leadingItems: [{ id: "spoilers", type: "item", render: () => SpoilersSwitch }],
+          leadingItems: [{ id: "spoilers", type: "item", render: () => <SpoilersSwitch /> }],
           trailingItems: [
             {
               id: "settings",
@@ -96,7 +78,7 @@ export default function Dashboard() {
         android: {
           backgroundColor: colors.background,
           scrolledBackgroundColor: colors.background,
-          leadingSubview: { render: () => SpoilersSwitch },
+          leadingSubview: { render: () => <SpoilersSwitch /> },
           trailingSubview: { render: () => SettingsButton },
         },
       },
@@ -161,14 +143,6 @@ export default function Dashboard() {
 }
 
 const styles = StyleSheet.create({
-  spoilers: {
-    paddingHorizontal: spacing.md,
-  },
-  spoilersIos: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-  },
   content: {
     padding: spacing.lg,
     gap: spacing.lg,
