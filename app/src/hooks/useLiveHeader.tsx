@@ -115,6 +115,8 @@ export function useLiveHeader({ title, subtitle, delay, onSync, onAsk }: Options
           // Placed from the trailing edge: Ask at the edge, Sync before it.
           trailingItems: [
             { id: "ask", type: "item", title: "Ask", icon: { type: "sfSymbol", name: "sparkles" }, onPress: onAsk },
+            // On iOS 26 this splits the shared glass bubble in two.
+            { id: "ask-sync-spacer", type: "spacer", sizing: "fixed", width: spacing.sm },
             { id: "sync", type: "item", render: syncButton },
           ],
         },
